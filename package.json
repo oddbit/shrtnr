@@ -26,26 +26,26 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.23.0",
-    "@playwright/test": "1.64.1",
-    "@types/node": "^26.6.6",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.11",
     "@vitest/runner": "^4.1.11",
-    "@vitest/snapshot": "^4.1.11",
+    "@vitest/snapshot": "^4.1.12",
     "jsqr": "1.4.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11",
-    "wrangler": "^4.154.0"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.169.0"
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^1.2.4",
+    "@cloudflare/workers-oauth-provider": "^1.4.0",
     "@hono/zod-openapi": "^1.6.3",
     "@modelcontextprotocol/client": "2.4.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@modelcontextprotocol/server": "2.4.0",
     "agents": "^0.24.0",
-    "hono": "^4.13.14",
-    "jose": "^6.2.13",
+    "hono": "^4.13.23",
+    "jose": "^6.2.18",
     "zod": "^4.6.7"
   }
 }
