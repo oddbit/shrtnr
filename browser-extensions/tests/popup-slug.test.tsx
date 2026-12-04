@@ -131,6 +131,17 @@ describe("Popup: custom slug", () => {
     });
   });
 
+  it("names the host when the slug request cannot reach the server", async () => {
+    mockedAddSlug.mockRejectedValue(new ExtensionError("network"));
+    await renderPopup();
+    await waitFor(() => slugInput());
+    fireEvent.input(slugInput(), { target: { value: "offline" } });
+    fireEvent.click(addButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("x.com");
+    expect(alert.textContent).not.toContain("{host}");
+  });
+
   it("clears the error once the user edits the slug again", async () => {
     mockedAddSlug.mockRejectedValue(new ExtensionError("conflict", "Slug already exists", 409));
     await renderPopup();
