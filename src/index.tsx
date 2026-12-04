@@ -442,7 +442,7 @@ app.get("/_/admin/", (c) => c.redirect("/_/admin/dashboard", 302));
 app.get("/_/admin/link/:slug", (c) => c.redirect("/_/admin/links", 301));
 app.get("/_/dashboard", (c) => c.redirect("/_/admin/dashboard", 301));
 app.get("/_/links", (c) => c.redirect("/_/admin/links", 301));
-app.get("/_/links/:id", (c) => c.redirect(`/_/admin/links/${c.req.param("id")}`, 301));
+app.get("/_/links/:id", (c) => c.redirect(`/_/admin/links/${encodeURIComponent(c.req.param("id"))}`, 301));
 app.get("/_/keys", (c) => c.redirect("/_/admin/keys", 301));
 app.get("/_/settings", (c) => c.redirect("/_/admin/settings", 301));
 

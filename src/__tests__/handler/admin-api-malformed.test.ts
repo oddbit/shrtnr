@@ -257,3 +257,22 @@ describe("bundle services validate what the admin API hands them", () => {
     expect(result).toMatchObject({ ok: false, status: 400 });
   });
 });
+
+// The legacy /_/links/:id redirect copied the decoded path segment into
+// Location. A segment carrying an encoded newline made the header throw and
+// the visitor read 500 instead of a redirect.
+describe("legacy /_/links/:id redirect with a control character in the id", () => {
+  it("redirects with the segment percent-encoded", async () => {
+    const res = await SELF.fetch(
+      new Request("https://shrtnr.test/_/links/%0Aabc", { redirect: "manual" }),
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("/_/admin/links/%0Aabc");
+  });
+
+  it("still redirects a numeric id unchanged", async () => {
+    const res = await SELF.fetch(new Request("https://shrtnr.test/_/links/42", { redirect: "manual" }));
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe("/_/admin/links/42");
+  });
+});
