@@ -496,3 +496,43 @@ describe("Bundle access model (design): mirrors link+slug", () => {
     expect(archive.status).toBe(404);
   });
 });
+
+// The route's JSON validator runs only when the request carries a JSON body.
+// A bare POST skipped it, `link_id` reached the D1 bind as undefined and the
+// caller read 500 from a route that declares 400.
+describe("POST /_/api/bundles/:id/links without a usable body", () => {
+  beforeAll(applyMigrations);
+  beforeEach(resetData);
+
+  async function bundleAndKey(): Promise<{ id: number; key: string }> {
+    const res = await SELF.fetch(authed("owner@x", "/_/admin/api/bundles", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "OSS" }),
+    }));
+    const { id } = await res.json() as { id: number };
+    return { id, key: await seedApiKey(env.DB, "create,read", "owner@x") };
+  }
+
+  it("answers 400 to a POST with no body and no Content-Type", async () => {
+    const { id, key } = await bundleAndKey();
+    const res = await SELF.fetch(new Request(`https://shrtnr.test/_/api/bundles/${id}/links`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+    }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "link_id must be an integer" });
+  });
+
+  it("still adds the link when the body names it", async () => {
+    const { id, key } = await bundleAndKey();
+    const linkId = await createLinkFor("owner@x", "https://a.com", "aaa");
+    const res = await SELF.fetch(new Request(`https://shrtnr.test/_/api/bundles/${id}/links`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ link_id: linkId }),
+    }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ added: true });
+  });
+});

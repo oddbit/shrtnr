@@ -48,6 +48,25 @@ describe("parseDeviceType", () => {
     ).toBe("tablet");
   });
 
+  // Safari on a real iPad sends "Mobile/15E148" beside "iPad". The fixture
+  // above omits that token, so it passed while every real iPad counted as
+  // a phone.
+  it("should detect an iPad that sends the Mobile token as tablet", () => {
+    expect(
+      parseDeviceType(
+        "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("tablet");
+  });
+
+  it("should detect Chrome on iPad as tablet", () => {
+    expect(
+      parseDeviceType(
+        "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("tablet");
+  });
+
   it("should detect Android tablet as tablet", () => {
     expect(
       parseDeviceType(
@@ -108,6 +127,31 @@ describe("parseBrowser", () => {
 
   it("should return Other for unknown UA", () => {
     expect(parseBrowser("curl/7.68.0")).toBe("Other");
+  });
+  // The iOS builds of Chrome, Firefox and Edge name themselves with an
+  // "iOS" token instead of the desktop one.
+  it("should detect Chrome on iOS", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Chrome");
+  });
+
+  it("should detect Firefox on iOS", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/120.0 Mobile/15E148 Safari/605.1.15"
+      )
+    ).toBe("Firefox");
+  });
+
+  it("should detect Edge on iOS, which also sends Version/", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/120.0.2210.126 Mobile/15E148 Safari/605.1.15"
+      )
+    ).toBe("Edge");
   });
 });
 

@@ -347,10 +347,15 @@ app.get("/_/admin/links/:id", async (c) => {
   const filters = await resolveClickFilters(c.env, identity);
   const linkResult = await getLink(c.env, id, { filters, range: initialRange });
   if (!linkResult.ok) return notFoundResponse();
-  const [analyticsResult, bundlesResult] = await Promise.all([
+  // The second read carries lifetime, unfiltered counts: they pick Delete or
+  // Disable, as the server's delete guard does. The first follows the
+  // viewer's range and filters and feeds the numbers on the page.
+  const [analyticsResult, bundlesResult, lifetimeResult] = await Promise.all([
     getLinkAnalytics(c.env, id, initialRange, filters),
     listBundlesForLink(c.env, id, identity),
+    getLink(c.env, id),
   ]);
+  if (!lifetimeResult.ok) return notFoundResponse();
   const analytics = analyticsResult.ok ? analyticsResult.data : {
     total_clicks: 0,
     countries: [], referrers: [], referrer_hosts: [], devices: [], os: [], browsers: [],
@@ -360,7 +365,7 @@ app.get("/_/admin/links/:id", async (c) => {
   const bundles = bundlesResult.ok ? bundlesResult.data : [];
   return c.html(
     <Layout active="links" {...layout}>
-      <LinkDetailPage link={linkResult.data} analytics={analytics} bundles={bundles} t={t} lang={lang} identity={identity} initialRange={initialRange} />
+      <LinkDetailPage link={linkResult.data} lifetime={lifetimeResult.data} analytics={analytics} bundles={bundles} t={t} lang={lang} identity={identity} initialRange={initialRange} />
     </Layout>,
   );
 });
@@ -437,7 +442,7 @@ app.get("/_/admin/", (c) => c.redirect("/_/admin/dashboard", 302));
 app.get("/_/admin/link/:slug", (c) => c.redirect("/_/admin/links", 301));
 app.get("/_/dashboard", (c) => c.redirect("/_/admin/dashboard", 301));
 app.get("/_/links", (c) => c.redirect("/_/admin/links", 301));
-app.get("/_/links/:id", (c) => c.redirect(`/_/admin/links/${c.req.param("id")}`, 301));
+app.get("/_/links/:id", (c) => c.redirect(`/_/admin/links/${encodeURIComponent(c.req.param("id"))}`, 301));
 app.get("/_/keys", (c) => c.redirect("/_/admin/keys", 301));
 app.get("/_/settings", (c) => c.redirect("/_/admin/settings", 301));
 

@@ -377,7 +377,8 @@ function SuccessView({
   const adminUrl = `${baseUrl}/_/admin/links/${link.id}`;
   const otherRecent = recent.filter((r) => r.id !== link.id);
   const slugBusy = slugState.kind === "running";
-  const slugErrorParams: Record<string, string> = {};
+  // The network and not-found messages name the host.
+  const slugErrorParams: Record<string, string> = { host: hostFromUrl(baseUrl) };
   if (slugState.kind === "error" && slugState.category === "validation" && slugState.serverMessage) {
     slugErrorParams.message = slugState.serverMessage;
   }
