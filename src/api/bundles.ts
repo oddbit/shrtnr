@@ -422,8 +422,11 @@ const addLinkToBundleRoute = createRoute({
 
 bundlesApp.openapi(addLinkToBundleRoute, async (c) => {
   const { id } = c.req.valid("param") as { id: number };
-  const { link_id } = c.req.valid("json") as { link_id: number };
-  return fromServiceResult(await addLinkToBundle(c.env, id, link_id, c.var.auth.identity)) as never;
+  const { link_id } = c.req.valid("json") as { link_id?: number };
+  // The JSON validator runs only for a request that carries a JSON body. A
+  // bare POST arrives here as {}, and an undefined id fails the D1 bind.
+  if (!Number.isInteger(link_id)) return c.json({ error: "link_id must be an integer" }, 400) as never;
+  return fromServiceResult(await addLinkToBundle(c.env, id, link_id as number, c.var.auth.identity)) as never;
 }, paramHook);
 
 // ---- DELETE /:id/links/:linkId ----
