@@ -60,10 +60,10 @@ function osIcon(name: string): string {
 
 type Props = {
   link: LinkWithSlugs;
-  // The same link with lifetime, unfiltered click counts. `link` counts
-  // follow the viewer's range and filters and would offer Delete on a link
-  // the server refuses to delete.
-  lifetime: LinkWithSlugs;
+  // Slugs with at least one click over the link's life, with no filter. The
+  // counts in `link` follow the viewer's range and filters. They would offer
+  // Delete on a link the server refuses to delete.
+  clickedSlugs: ReadonlySet<string>;
   analytics: ClickStats;
   bundles?: Bundle[];
   t: TranslateFn;
@@ -72,7 +72,7 @@ type Props = {
   initialRange: TimelineRange;
 };
 
-export const LinkDetailPage: FC<Props> = ({ link, lifetime, analytics, bundles = [], t, lang, identity, initialRange }) => {
+export const LinkDetailPage: FC<Props> = ({ link, clickedSlugs, analytics, bundles = [], t, lang, identity, initialRange }) => {
   const now = Math.floor(Date.now() / 1000);
   // Off from the second expires_at names, as the redirect has it.
   const isExpired = link.expires_at != null && link.expires_at <= now;
@@ -84,7 +84,8 @@ export const LinkDetailPage: FC<Props> = ({ link, lifetime, analytics, bundles =
   const custom = link.slugs.filter((s) => s.is_custom);
   const hasMultipleSlugs = custom.length > 0;
 
-  const lifetimeSlugClicks = new Map(lifetime.slugs.map((s) => [s.slug, s.click_count]));
+  // The delete guard counts a link's clicks through its slugs.
+  const linkEverClicked = clickedSlugs.size > 0;
 
   const maxSlugClicks = Math.max(1, link.slugs.reduce((s, slug) => s + slug.click_count, 0));
 
@@ -142,7 +143,7 @@ export const LinkDetailPage: FC<Props> = ({ link, lifetime, analytics, bundles =
                   <button class="detail-menu-item" onclick={`showEnableLinkModal(${link.id})`}>
                     <span aria-hidden="true" class="icon">check_circle</span> {t("linkDetail.enable")}
                   </button>
-                ) : lifetime.total_clicks === 0 ? (
+                ) : !linkEverClicked ? (
                   <button class="detail-menu-item detail-menu-danger" onclick={`showDeleteLinkModal(${link.id})`}>
                     <span aria-hidden="true" class="icon">delete</span> {t("linkDetail.delete")}
                   </button>
@@ -321,7 +322,7 @@ export const LinkDetailPage: FC<Props> = ({ link, lifetime, analytics, bundles =
             const effectivelyDisabled = slugDisabled || isExpired;
             const isPrimary = s.is_primary === 1;
             const isCustom = s.is_custom === 1;
-            const everClicked = (lifetimeSlugClicks.get(s.slug) ?? 0) > 0;
+            const everClicked = clickedSlugs.has(s.slug);
             const canDelete = isOwner && isCustom && !everClicked && !slugDisabled;
             const canDisable = isOwner && isCustom && !slugDisabled && everClicked;
             const canEnable = isOwner && isCustom && slugDisabled;

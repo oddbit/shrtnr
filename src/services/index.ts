@@ -5,6 +5,7 @@ export {
   listLinks,
   listLinksPage,
   getLink,
+  getClickedSlugs,
   getLinkBySlug,
   createLink,
   updateLink,

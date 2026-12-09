@@ -37,6 +37,7 @@ import {
   getLinkAnalytics,
   listLinksPage,
   getLink,
+  getClickedSlugs,
   listAllApiKeys,
   listBundlesForLink,
   listBundles,
@@ -347,15 +348,15 @@ app.get("/_/admin/links/:id", async (c) => {
   const filters = await resolveClickFilters(c.env, identity);
   const linkResult = await getLink(c.env, id, { filters, range: initialRange });
   if (!linkResult.ok) return notFoundResponse();
-  // The second read carries lifetime, unfiltered counts: they pick Delete or
-  // Disable, as the server's delete guard does. The first follows the
-  // viewer's range and filters and feeds the numbers on the page.
-  const [analyticsResult, bundlesResult, lifetimeResult] = await Promise.all([
+  // The link read follows the viewer's range and filters and feeds the
+  // numbers on the page. Delete or Disable follows the clicked slugs instead.
+  // Those are lifetime and unfiltered, as the server's delete guard counts.
+  const [analyticsResult, bundlesResult, clickedResult] = await Promise.all([
     getLinkAnalytics(c.env, id, initialRange, filters),
     listBundlesForLink(c.env, id, identity),
-    getLink(c.env, id),
+    getClickedSlugs(c.env, id),
   ]);
-  if (!lifetimeResult.ok) return notFoundResponse();
+  if (!clickedResult.ok) return notFoundResponse();
   const analytics = analyticsResult.ok ? analyticsResult.data : {
     total_clicks: 0,
     countries: [], referrers: [], referrer_hosts: [], devices: [], os: [], browsers: [],
@@ -365,7 +366,7 @@ app.get("/_/admin/links/:id", async (c) => {
   const bundles = bundlesResult.ok ? bundlesResult.data : [];
   return c.html(
     <Layout active="links" {...layout}>
-      <LinkDetailPage link={linkResult.data} lifetime={lifetimeResult.data} analytics={analytics} bundles={bundles} t={t} lang={lang} identity={identity} initialRange={initialRange} />
+      <LinkDetailPage link={linkResult.data} clickedSlugs={clickedResult.data} analytics={analytics} bundles={bundles} t={t} lang={lang} identity={identity} initialRange={initialRange} />
     </Layout>,
   );
 });

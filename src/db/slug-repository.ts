@@ -30,6 +30,19 @@ export class SlugRepository {
       .first<{ url: string; disabled_at: number | null; expires_at: number | null }>();
   }
 
+  /**
+   * The link's slugs with at least one click, counted like the delete guards:
+   * every click, no filter, no window. EXISTS stops at the first click, so a
+   * heavily clicked slug costs one index read instead of a full count.
+   */
+  static async clickedSlugs(db: D1Database, linkId: number): Promise<Set<string>> {
+    const { results } = await db
+      .prepare("SELECT s.slug FROM slugs s WHERE s.link_id = ? AND EXISTS (SELECT 1 FROM clicks c WHERE c.slug = s.slug)")
+      .bind(linkId)
+      .all<{ slug: string }>();
+    return new Set((results ?? []).map((r) => r.slug));
+  }
+
   static async exists(db: D1Database, slug: string): Promise<boolean> {
     const row = await db.prepare("SELECT 1 FROM slugs WHERE slug = ?").bind(slug).first();
     return row !== null;

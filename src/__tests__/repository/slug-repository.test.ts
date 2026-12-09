@@ -344,3 +344,36 @@ describe("SlugRepository.remove", () => {
     expect(primaries[0].slug).toBe("rmprim-c2");
   });
 });
+
+// The link page picks Delete or Disable from this set. It must agree with the
+// delete guards, which count every click with no filter.
+describe("SlugRepository.clickedSlugs", () => {
+  async function click(slug: string, isBot = 0, isSelfReferrer = 0): Promise<void> {
+    await env.DB.prepare(
+      "INSERT INTO clicks (slug, clicked_at, link_mode, is_bot, is_self_referrer) VALUES (?, ?, 'link', ?, ?)",
+    )
+      .bind(slug, 1_000, isBot, isSelfReferrer)
+      .run();
+  }
+
+  it("names the slugs of the link with at least one click of any kind", async () => {
+    const link = await LinkRepository.create(env.DB, { url: "https://example.com", slug: "sys" });
+    await SlugRepository.addCustom(env.DB, link.id, "human");
+    await SlugRepository.addCustom(env.DB, link.id, "bot");
+    await SlugRepository.addCustom(env.DB, link.id, "self");
+    await SlugRepository.addCustom(env.DB, link.id, "never");
+    await click("human");
+    await click("human");
+    await click("bot", 1);
+    await click("self", 0, 1);
+    const clicked = await SlugRepository.clickedSlugs(env.DB, link.id);
+    expect([...clicked].sort()).toEqual(["bot", "human", "self"]);
+  });
+
+  it("ignores clicks on another link's slugs", async () => {
+    const link = await LinkRepository.create(env.DB, { url: "https://example.com/a", slug: "mine" });
+    await LinkRepository.create(env.DB, { url: "https://example.com/b", slug: "theirs" });
+    await click("theirs");
+    expect((await SlugRepository.clickedSlugs(env.DB, link.id)).size).toBe(0);
+  });
+});
