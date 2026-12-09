@@ -38,7 +38,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "httpx>=0.28.1",
+  "httpx>=0.29.0",
 ]
 
 [project.urls]
@@ -50,10 +50,10 @@ Issues = "https://github.com/oddbit/shrtnr/issues"
 [project.optional-dependencies]
 dev = [
   "pytest>=9.2.0",
-  "pytest-asyncio>=1.4.1",
+  "pytest-asyncio>=1.5.0",
   "respx>=0.23.1",
-  "mypy>=2.4.0",
-  "ruff>=0.17.3",
+  "mypy>=2.4.1",
+  "ruff>=0.17.6",
 ]
 
 [tool.hatch.build.targets.wheel]
