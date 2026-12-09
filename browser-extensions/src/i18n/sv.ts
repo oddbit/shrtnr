@@ -69,6 +69,7 @@ const sv: Translations = {
   "error.server": "Din shrtnr-server returnerade ett fel.",
   "error.validation": "{message}",
   "error.validationGeneric": "Din shrtnr-server avvisade förfrågan.",
+  "error.linkGone": "Länken finns inte längre på din shrtnr.",
   "error.invalidUrl": "Ogiltig URL. Använd hela adressen, till exempel https://din-shrtnr.example.com.",
   "error.saveFailed": "Det gick inte att spara inställningarna. Försök igen.",
   "error.clipboard": "Kopiering misslyckades. Markera länken ovan för att kopiera den.",

@@ -363,6 +363,14 @@ export function Popup({ lang }: { lang?: SupportedLanguage } = {}) {
   );
 }
 
+// The base URL that created this link moments ago answers the slug request,
+// so a 404 there means the link is gone. The host-configuration wording of
+// the shorten screen would point the user at the wrong cause.
+function slugErrorKey(category: ErrorCategory, serverMessage?: string): string {
+  if (category === "not-found") return "error.linkGone";
+  return errorMessageKey(category, serverMessage);
+}
+
 function SuccessView({
   t,
   state,
@@ -384,7 +392,7 @@ function SuccessView({
   const adminUrl = `${baseUrl}/_/admin/links/${link.id}`;
   const otherRecent = recent.filter((r) => r.id !== link.id);
   const slugBusy = slugState.kind === "running";
-  // The network and not-found messages name the host.
+  // The network message names the host.
   const slugErrorParams: Record<string, string> = { host: hostFromUrl(baseUrl) };
   if (slugState.kind === "error" && slugState.category === "validation" && slugState.serverMessage) {
     slugErrorParams.message = slugState.serverMessage;
@@ -477,7 +485,7 @@ function SuccessView({
         </div>
         {slugState.kind === "error" && (
           <p class="form-status form-status-error" role="alert">
-            {t(errorMessageKey(slugState.category, slugState.serverMessage) as never, slugErrorParams)}
+            {t(slugErrorKey(slugState.category, slugState.serverMessage) as never, slugErrorParams)}
           </p>
         )}
       </form>

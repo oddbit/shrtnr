@@ -154,6 +154,19 @@ describe("Popup: custom slug", () => {
     expect(alert.textContent).not.toContain("{message}");
   });
 
+  it("says the link is gone when the slug request answers 404", async () => {
+    // The same host created the link moments earlier. A 404 here means the
+    // link was deleted, not that the host is wrong.
+    mockedAddSlug.mockRejectedValue(new ExtensionError("not-found", "Link not found", 404));
+    await renderPopup();
+    await waitFor(() => slugInput());
+    fireEvent.input(slugInput(), { target: { value: "too-late" } });
+    fireEvent.click(addButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/no longer exists/i);
+    expect(alert.textContent).not.toMatch(/mistype/i);
+  });
+
   it("clears the error once the user edits the slug again", async () => {
     mockedAddSlug.mockRejectedValue(new ExtensionError("conflict", "Slug already exists", 409));
     await renderPopup();
