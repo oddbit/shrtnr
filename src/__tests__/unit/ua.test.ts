@@ -48,15 +48,25 @@ describe("parseDeviceType", () => {
     ).toBe("tablet");
   });
 
-  // Safari on a real iPad sends "Mobile/15E148" beside "iPad". The fixture
-  // above omits that token, so it passed while every real iPad counted as
-  // a phone.
+  // Chrome, Firefox and Edge on iPad, in-app webviews and Safari with
+  // desktop mode off send "Mobile/15E148" beside "iPad". The fixture above
+  // omits that token. It passed while those iPads counted as phones.
   it("should detect an iPad that sends the Mobile token as tablet", () => {
     expect(
       parseDeviceType(
         "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
       )
     ).toBe("tablet");
+  });
+
+  // Safari on most iPads requests the desktop site by default. It sends a
+  // Mac UA with no iPad token, so the parser cannot tell it from a Mac. This
+  // pins that known limit.
+  it("counts default iPad Safari, which sends a Mac UA, as desktop macOS", () => {
+    const ua =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+    expect(parseDeviceType(ua)).toBe("desktop");
+    expect(parseOS(ua)).toBe("macos");
   });
 
   it("should detect Chrome on iPad as tablet", () => {

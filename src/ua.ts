@@ -8,10 +8,13 @@
 
 export function parseDeviceType(ua: string): string {
   // Plain alternations only. A bare `Mobile` already covers "Android ...
-  // Mobile", and an Android UA that reaches the tablet check carries no
-  // "Mobile", so `.*Mobile` scans would add nothing but quadratic CPU on
-  // long headers.
+  // Mobile". An Android UA that reaches the tablet check carries no
+  // "Mobile". A `.*Mobile` scan would add nothing but quadratic CPU on long
+  // headers.
   // iPad goes first: its browsers send "Mobile/15E148" like an iPhone does.
+  // Safari on most iPads sends a Mac UA with no iPad token: it requests the
+  // desktop site by default since iPadOS 13. Those visits count as desktop.
+  // No server-side UA check can tell them from a Mac.
   if (/iPad/i.test(ua)) return "tablet";
   if (/Mobile|iPhone|iPod/i.test(ua)) return "mobile";
   if (/iPad|Android|Tablet/i.test(ua)) return "tablet";
