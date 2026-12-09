@@ -109,10 +109,10 @@ describe("link detail: the expiry line", () => {
 });
 
 // Rule 5 (CLAUDE.md, "Authorization model"): the page offers Delete at zero
-// clicks and Disable after the first, counted over the link's whole life with
-// no filter. The page's own numbers follow the viewer's range and filters, so
-// a link whose clicks all fall outside them shows 0 and must still offer
-// Disable: the server refuses the delete.
+// clicks and Disable after the first. It counts over the link's whole life
+// with no filter. The page's own numbers follow the viewer's range and
+// filters. A link whose clicks all fall outside them shows 0 and must still
+// offer Disable, because the server refuses the delete.
 describe("link detail: Delete or Disable follows the lifetime, unfiltered click count", () => {
   const DAY = 86400;
 

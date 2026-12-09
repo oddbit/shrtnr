@@ -197,8 +197,8 @@ test.describe("rule 5: clicked means disable, not delete", () => {
 
   test("a click the page's own count filters out still means Disable", async ({ page }) => {
     // The count that picks the action is lifetime and unfiltered. The page
-    // hides bot clicks by default, so this link reads 0 clicks and the server
-    // would still refuse its delete.
+    // hides bot clicks by default, so this link reads 0 clicks. The server
+    // still refuses its delete.
     const created = await ownerApi.post("/_/admin/api/links", {
       data: { url: `https://e2e.example/authz-bot-${Date.now()}`, label: "Authz bot-clicked link" },
     });

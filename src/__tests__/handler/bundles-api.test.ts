@@ -498,7 +498,7 @@ describe("Bundle access model (design): mirrors link+slug", () => {
 });
 
 // The route's JSON validator runs only when the request carries a JSON body.
-// A bare POST skipped it, `link_id` reached the D1 bind as undefined and the
+// A bare POST skipped it, and `link_id` reached the D1 bind as undefined. The
 // caller read 500 from a route that declares 400.
 describe("POST /_/api/bundles/:id/links without a usable body", () => {
   beforeAll(applyMigrations);
