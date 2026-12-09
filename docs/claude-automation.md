@@ -21,8 +21,11 @@ Reports that treat a rule of the settled authorization model as a gap close with
 
 1. A maintainer labels an issue `accepted`. Only a label added by a user with write access counts.
 2. `claude-kick.yml` dispatches the queue. A shell step stops if 3 pull requests labeled `claude-pr` or opened by `claude[bot]` are open. Otherwise it takes the oldest accepted issue without `in-progress` and labels it `in-progress`.
-3. Claude implements the issue on `claude/issue-<number>-<run id>`, tests first, under CLAUDE.md's rules. It may run only the checks `ci.yml` runs (vitest, Playwright, the SDK suites, the spec hash script) and commit through the action's API commit tool. It never edits `.github/`, a CHANGELOG or a manifest version.
-4. A shell step labels the pull request `claude-pr`, assigns it, makes sure it says `Closes #<number>` and thanks the reporter. The run then dispatches the next queue run.
+3. The same step freezes the accepted text into a file: title, description, comments from before the label, and later comments by people with write access. Claude reads that file, never the live issue.
+4. Claude implements the issue on `claude/issue-<number>-<run id>`, tests first, under CLAUDE.md's rules. It may run only the checks `ci.yml` runs (vitest, Playwright, the SDK suites, the spec hash script) and commit through the action's API commit tool. It never edits `.github/`, a CHANGELOG or a manifest version.
+5. A shell step finds the pull request on Claude's branch in this repository (a fork can reuse the branch name), labels it `claude-pr`, assigns it, makes sure it says `Closes #<number>` and thanks the reporter. The run then dispatches the next queue run.
+
+**Changed after acceptance:** an issue whose title or description changed after the label loses `accepted` and gets a comment. Adding the label again approves the current text.
 
 **No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it.
 
@@ -50,7 +53,7 @@ Recommended: in Settings > Actions > General, set the default workflow permissio
 
 ## Risks that remain
 
-- **The queue runs code derived from issue text.** The controls: a maintainer reads an issue before accepting it, `main` and release tags are protected (steps 3 and 4), the App cannot touch workflows, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` with bubblewrap keeps the OAuth token out of Claude's commands. The App token stays visible to them by design.
+- **The queue runs code derived from issue text.** The controls: a maintainer reads an issue before accepting it, Claude sees only that accepted text, `main` and release tags are protected (steps 3 and 4), the App cannot touch workflows, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` with bubblewrap keeps the OAuth token out of Claude's commands. The App token stays visible to them by design.
 - **Review cost has no gate.** Anyone who opens or pushes to a pull request starts a review, bounded by 50 turns, 30 minutes and one run per pull request. If that gets abused, put the `review` job behind an environment with a required reviewer.
 - **Triage bursts.** GitHub keeps one pending run per concurrency group, so issues that arrive during one triage run can stay untriaged for a maintainer.
 - **Usage-limit detection** reads the wording Claude Code prints for a limit. If that wording changes, a limit shows up as a failed run with a comment on the issue.
