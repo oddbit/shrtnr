@@ -29,9 +29,14 @@ import { BASE_URL, IDENTITY, type Seed } from "./env";
  * 8. Anyone contributes links to any bundle.
  *
  * Runs in its own project after the counting specs. Every fixture is a seeded
- * link the setup project owns, chosen so the listing spec's assertions hold:
- * no link is created that survives the run, and the one custom slug that
- * keeps its click hands the primary chip back to the system slug.
+ * link the setup project owns, chosen so the listing spec's assertions hold.
+ * The one custom slug that keeps its click hands the primary chip back to the
+ * system slug.
+ *
+ * One exception: the rule 5 step on filtered clicks creates a link and gives
+ * it a bot click. That link can never be deleted, so it survives the run. No
+ * spec in this project or after it counts links. A spec that does must allow
+ * for it.
  */
 
 /** A second identity, signed in through the same dev login the setup uses. */
