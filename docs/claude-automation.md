@@ -6,7 +6,7 @@ Four workflows run `anthropics/claude-code-action@v1` on issues and pull request
 |---|---|---|---|
 | `claude-triage.yml` | issue opened by an author without write access | read the issue and the code, return a decision | workflow token, read-only |
 | `claude-kick.yml` | `accepted` added, `in-progress` removed, a Claude pull request closed | nothing: no Claude, no secrets, it dispatches the queue | workflow token, `actions: write` |
-| `claude-implement.yml` | dispatch from the kick or the previous run; six-hourly schedule | edit files, run the checks, commit to its own branch, open a pull request | Claude GitHub App |
+| `claude-implement.yml` | dispatch from the kick or the previous run; six-hourly schedule | edit files and run the checks; a shell job commits and opens the pull request | workflow token, read-only, for Claude; Claude GitHub App for the shell job |
 | `claude-review.yml` | every pull request opened, updated, reopened or marked ready | read the diff, post a summary comment and inline comments | workflow token |
 
 **Keep permissions and `--allowedTools` narrow.** No `Bash(*)`, no `Bash(git:*)`, no web tools. Read the action's [security notes](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md) before widening anything.
@@ -19,13 +19,21 @@ Reports that treat a rule of the settled authorization model as a gap close with
 
 ## Implementation queue
 
-1. A maintainer labels an issue `accepted`. Only a label added by a user with write access counts.
-2. `claude-kick.yml` dispatches the queue. A shell step stops if 3 pull requests labeled `claude-pr` or opened by `claude[bot]` are open. Otherwise it takes the oldest accepted issue without `in-progress` and labels it `in-progress`.
-3. The same step freezes the accepted text into a file: title, description, comments from before the label, and later comments by people with write access. Claude reads that file, never the live issue.
-4. Claude implements the issue on `claude/issue-<number>-<run id>`, tests first, under CLAUDE.md's rules. It may run only the checks `ci.yml` runs (vitest, Playwright, the SDK suites, the spec hash script) and commit through the action's API commit tool. It never edits `.github/`, a CHANGELOG or a manifest version.
-5. A shell step finds the pull request on Claude's branch in this repository (a fork can reuse the branch name), labels it `claude-pr`, assigns it, makes sure it says `Closes #<number>` and thanks the reporter. The run then dispatches the next queue run.
+Three jobs, so no write token shares a job with code Claude wrote:
 
-**Changed after acceptance:** an issue whose title or description changed after the label loses `accepted` and gets a comment. Adding the label again approves the current text.
+| Job | Runs | Token |
+|---|---|---|
+| `pick` | shell | workflow token, `issues: write` |
+| `implement` | Claude and the checks it runs | workflow token, `contents: read` |
+| `publish` | shell, nothing from the repository | Claude GitHub App, revoked when the step ends |
+
+1. A maintainer labels an issue `accepted`. Only a label added by a user with write access counts.
+2. `claude-kick.yml` dispatches the queue. `pick` stops if 3 pull requests labeled `claude-pr` or opened by `claude[bot]` are open. Otherwise it takes the oldest accepted issue without `in-progress` and labels it `in-progress`.
+3. `pick` freezes the accepted text into a file, from one GraphQL read: the rendered title and description (hidden HTML comments are not in it), comments from before the label, and later comments by people with write access.
+4. `implement` runs Claude on that file, tests first, under CLAUDE.md's rules. It may run only the checks `ci.yml` runs (vitest, Playwright, the SDK suites, the spec hash script). It hands over a patch, a commit message and the pull request text. It never edits `.github/`, a CHANGELOG or a manifest version.
+5. `publish` applies the patch as data and refuses one that touches `.github/` or adds a symlink or submodule. It commits through the API as the Claude GitHub App, opens the pull request with `claude-pr`, an assignee and `Closes #<number>`, and thanks the reporter. The run then dispatches the next queue run.
+
+**Changed after acceptance:** an issue whose title or description changed after the label, or in the same second, loses `accepted` and gets a comment. Adding the label again approves the current text.
 
 **No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it.
 
@@ -53,8 +61,9 @@ Recommended: in Settings > Actions > General, set the default workflow permissio
 
 ## Risks that remain
 
-- **The queue runs code derived from issue text.** The controls: a maintainer reads an issue before accepting it, Claude sees only that accepted text, `main` and release tags are protected (steps 3 and 4), the App cannot touch workflows, and `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` with bubblewrap keeps the OAuth token out of Claude's commands. The App token stays visible to them by design.
+- **The queue runs code derived from issue text.** The controls: a maintainer reads an issue before accepting it, Claude sees only that accepted text, the job that runs Claude's code holds only a read-only token, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` with bubblewrap (required) keeps the OAuth token out of Claude's commands, and the publish job refuses workflow changes and symlinks. `main` and release tags still need protecting (steps 3 and 4) against any other path to a write token.
+- **The API commit drops the executable bit.** A file Claude makes executable lands as a regular file; the publish job warns about it.
 - **Review cost has no gate.** Anyone who opens or pushes to a pull request starts a review, bounded by 50 turns, 30 minutes and one run per pull request. If that gets abused, put the `review` job behind an environment with a required reviewer.
 - **Triage bursts.** GitHub keeps one pending run per concurrency group, so issues that arrive during one triage run can stay untriaged for a maintainer.
 - **Usage-limit detection** reads the wording Claude Code prints for a limit. If that wording changes, a limit shows up as a failed run with a comment on the issue.
-- **Untested until on `main`.** `issues`, `schedule` and `pull_request_target` workflows run only from the default branch. Unverified: that `yarn e2e` launches Chromium and `wrangler dev` under the bubblewrap PID namespace. The prompt tells Claude to note it in the pull request body if they cannot start; CI runs the suite either way.
+- **Untested until on `main`.** `issues`, `schedule` and `pull_request_target` workflows run only from the default branch. Unverified: that `yarn e2e` launches Chromium and `wrangler dev` under the bubblewrap PID namespace, and that the publish job's App token exchange (the same request the action makes, read from its source) succeeds from a shell step. The prompt tells Claude to note it in the pull request body if they cannot start; CI runs the suite either way.
