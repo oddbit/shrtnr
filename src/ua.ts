@@ -70,13 +70,16 @@ export function isBot(ua: string): boolean {
 
 export function parseBrowser(ua: string): string {
   // Order matters: check more specific patterns first
-  // The iOS builds carry their own tokens: EdgiOS, CriOS, FxiOS.
+  // The iOS builds carry their own tokens: EdgiOS, CriOS, FxiOS, and OPT
+  // (older OPiOS) for Opera.
   if (/Edg(?:A|iOS)?\//.test(ua)) return "Edge";
-  if (/OPR\/|Opera/.test(ua)) return "Opera";
+  if (/OPR\/|Opera|OPT\/|OPiOS\//.test(ua)) return "Opera";
   if (/SamsungBrowser\//.test(ua)) return "Samsung Internet";
   if (/YaBrowser\//.test(ua)) return "Yandex";
   if (/Brave/.test(ua)) return "Brave";
   if (/Vivaldi\//.test(ua)) return "Vivaldi";
+  // The Google app embeds a browser engine and names itself GSA/.
+  if (/GSA\//.test(ua)) return "Google App";
   if (/CriOS\//.test(ua)) return "Chrome";
   if (/FxiOS\//.test(ua)) return "Firefox";
   if (/Chrome\//.test(ua) && !/Chromium/.test(ua)) return "Chrome";

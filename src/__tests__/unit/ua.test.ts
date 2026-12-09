@@ -156,6 +156,33 @@ describe("parseBrowser", () => {
     ).toBe("Firefox");
   });
 
+  // Opera for iOS sends OPT/ (older builds OPiOS/), not OPR/. With
+  // Version/ beside it, the Safari check would claim it.
+  it("should detect Opera on iOS, which also sends Version/", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 OPT/4.0.0 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Opera");
+  });
+
+  it("should detect older Opera on iOS by its OPiOS token", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 12_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) OPiOS/16.0.14.122053 Mobile/15E148 Safari/9537.53"
+      )
+    ).toBe("Opera");
+  });
+
+  // The Google app sends GSA/ and no Version/, so it fell to Other.
+  it("should detect the Google app", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/300.0.598714682 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Google App");
+  });
+
   it("should detect Edge on iOS, which also sends Version/", () => {
     expect(
       parseBrowser(
