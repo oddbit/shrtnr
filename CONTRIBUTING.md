@@ -72,6 +72,8 @@ The [README](README.md#development) covers local sign-in and the rest of the dev
 
 **The PR description says what changed, why, and how you tested it:** which suites you ran, plus the `yarn perf` table if it applies. Small, reviewable PRs move faster than large ones.
 
+**Claude reviews every pull request and triages new issues.** Its review lands as a comment on the PR. A maintainer makes the call on merging and on which issues get implemented.
+
 ## License
 
 shrtnr is Apache 2.0 licensed (see [LICENSE](LICENSE)). By submitting a pull request, you agree your contribution is licensed under the same terms.

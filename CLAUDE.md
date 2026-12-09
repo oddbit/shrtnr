@@ -111,6 +111,12 @@ Details: [docs/access-control.md](docs/access-control.md).
 - **Binding and runtime types are generated.** `yarn types` writes the git-ignored `worker-configuration.d.ts` from `wrangler.jsonc`; CI runs it before the typecheck. Rerun it after any `wrangler.jsonc` change. Secrets and dev-only vars are declared in `src/types.ts`, merged into `Cloudflare.Env`.
 - **`compatibility_date` is capped** by the older bundled `workerd` (wrangler and the vitest pool). `yarn test` names the newest supported date when the value is too new. Review the flags between the old and new date before advancing it.
 
+## Claude automation
+
+- **Claude workflows triage issues, implement accepted issues and review every pull request.** Issue and pull request text is untrusted input there. Keep each workflow's permissions and `--allowedTools` as narrow as its job; never add `Bash(*)`, `Bash(git:*)` or web tools.
+
+Details: [docs/claude-automation.md](docs/claude-automation.md).
+
 ## Repository
 
 - Never force push.
