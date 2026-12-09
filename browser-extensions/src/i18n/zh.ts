@@ -68,6 +68,7 @@ const zh: Translations = {
   "error.rateLimited": "请求过于频繁。请稍后重试。",
   "error.server": "你的 shrtnr 服务器返回了错误。",
   "error.validation": "{message}",
+  "error.validationGeneric": "你的 shrtnr 服务器拒绝了该请求。",
   "error.invalidUrl": "这不是有效的网址。请使用完整地址，例如 https://ni-de-shrtnr.example.com。",
   "error.saveFailed": "无法保存设置。请重试。",
   "error.clipboard": "复制失败。请选中上方链接手动复制。",

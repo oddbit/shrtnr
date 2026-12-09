@@ -142,6 +142,18 @@ describe("Popup: custom slug", () => {
     expect(alert.textContent).not.toContain("{host}");
   });
 
+  it("falls back to a generic message when a 400 carries no server text", async () => {
+    // A proxy or WAF can answer 400 with an HTML body: no `error` field to show.
+    mockedAddSlug.mockRejectedValue(new ExtensionError("validation", undefined, 400));
+    await renderPopup();
+    await waitFor(() => slugInput());
+    fireEvent.input(slugInput(), { target: { value: "blocked" } });
+    fireEvent.click(addButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/refused the request/i);
+    expect(alert.textContent).not.toContain("{message}");
+  });
+
   it("clears the error once the user edits the slug again", async () => {
     mockedAddSlug.mockRejectedValue(new ExtensionError("conflict", "Slug already exists", 409));
     await renderPopup();

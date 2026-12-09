@@ -69,6 +69,13 @@ async function getActiveTabUrl(): Promise<string | null> {
   }
 }
 
+// A validation error whose server sent no text (a proxy's HTML 400, say)
+// has nothing to fill `{message}` with, so it takes the generic wording.
+function errorMessageKey(category: ErrorCategory, serverMessage?: string): string {
+  if (category === "validation" && !serverMessage) return "error.validationGeneric";
+  return categoryToMessageKey(category);
+}
+
 function categoryToMessageKey(category: ErrorCategory): string {
   switch (category) {
     case "internal-page":
@@ -470,7 +477,7 @@ function SuccessView({
         </div>
         {slugState.kind === "error" && (
           <p class="form-status form-status-error" role="alert">
-            {t(categoryToMessageKey(slugState.category) as never, slugErrorParams)}
+            {t(errorMessageKey(slugState.category, slugState.serverMessage) as never, slugErrorParams)}
           </p>
         )}
       </form>
@@ -530,7 +537,7 @@ function ErrorView({
   onRetry: () => void;
   onOpenSettings: () => void;
 }) {
-  const messageKey = categoryToMessageKey(state.category);
+  const messageKey = errorMessageKey(state.category, state.serverMessage);
   const params: Record<string, string> = {};
   if (state.baseUrl) params.host = hostFromUrl(state.baseUrl);
   if (state.category === "validation" && state.serverMessage) params.message = state.serverMessage;

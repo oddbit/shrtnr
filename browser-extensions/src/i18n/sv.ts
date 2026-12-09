@@ -68,6 +68,7 @@ const sv: Translations = {
   "error.rateLimited": "För många förfrågningar. Försök igen om en stund.",
   "error.server": "Din shrtnr-server returnerade ett fel.",
   "error.validation": "{message}",
+  "error.validationGeneric": "Din shrtnr-server avvisade förfrågan.",
   "error.invalidUrl": "Ogiltig URL. Använd hela adressen, till exempel https://din-shrtnr.example.com.",
   "error.saveFailed": "Det gick inte att spara inställningarna. Försök igen.",
   "error.clipboard": "Kopiering misslyckades. Markera länken ovan för att kopiera den.",
