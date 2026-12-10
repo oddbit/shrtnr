@@ -35,7 +35,7 @@ Three jobs, so no write token shares a job with code Claude wrote:
 
 **Changed after acceptance:** an issue whose title or description changed after the label, or in the same second, loses `accepted` and gets a comment. Adding the label again approves the current text.
 
-**No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it.
+**No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it. That run is red and does not start the next issue: if the cause is the workflow and not the issue, the next one would end the same way. The schedule or the next event starts the queue again.
 
 **Usage limit reached:** nothing is posted, the issue loses `in-progress`, and the six-hourly schedule picks it up again.
 
