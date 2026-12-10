@@ -521,7 +521,26 @@ describe("POST /_/api/bundles/:id/links without a usable body", () => {
       headers: { Authorization: `Bearer ${key}` },
     }));
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "link_id must be an integer" });
+    expect(await res.json()).toEqual({ error: "link_id: Invalid input: expected number, received undefined" });
+  });
+
+  // The schema refuses every input the handler's own integer check caught.
+  // The validator's "link_id: ..." wording proves it answered, not a handler
+  // check.
+  it.each([
+    ["an empty object", "application/json", "{}"],
+    ["a null id", "application/json", '{"link_id":null}'],
+    ["a string id", "application/json", '{"link_id":"5"}'],
+    ["a fractional id", "application/json", '{"link_id":1.5}'],
+  ])("answers 400 from the validator to %s", async (_name, contentType, body) => {
+    const { id, key } = await bundleAndKey();
+    const res = await SELF.fetch(new Request(`https://shrtnr.test/_/api/bundles/${id}/links`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": contentType },
+      body,
+    }));
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^link_id: /);
   });
 
   it("still adds the link when the body names it", async () => {
