@@ -58,6 +58,8 @@ export interface Link {
   label: string | null;
   created_at: number;
   expires_at: number | null;
+  /** Unix second the owner disabled the link; null while enabled. */
+  disabled_at: number | null;
   created_via: string | null;
   created_by: string;
 }

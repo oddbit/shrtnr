@@ -4,7 +4,7 @@ version: 2.3.1
 homepage: https://oddb.it/shrtnr-website-pub
 repository: https://github.com/oddbit/shrtnr
 issue_tracker: https://github.com/oddbit/shrtnr/issues
-# x-spec-hash: sha256:f7855cf107f7fb5927080ef86657ccd0e46810a32b281ac0124363fec2f38dd3
+# x-spec-hash: sha256:33ec9e06a8f0f3e16552549cc9df04ee7cace00b9e5881a227a78d24332d3ae0
 # Stored as a comment rather than a top-level key to avoid a pana score deduction for unknown manifest fields.
 
 topics:

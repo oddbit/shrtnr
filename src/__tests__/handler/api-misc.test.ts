@@ -280,11 +280,7 @@ describe("Redirect", () => {
       authed(`/_/admin/api/links/${created.id}/disable`, { method: "POST" })
     );
     await SELF.fetch(
-      authed(`/_/admin/api/links/${created.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expires_at: null }),
-      })
+      authed(`/_/admin/api/links/${created.id}/enable`, { method: "POST" })
     );
     const res = await SELF.fetch(unauthed(`/${slug}`), { redirect: "manual" });
     expect(res.status).toBe(301);

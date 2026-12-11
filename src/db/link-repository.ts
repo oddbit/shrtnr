@@ -45,7 +45,10 @@ function bucketByLink(slugs: Slug[]): Map<number, Slug[]> {
 /** Sort orders the paginated listing supports. */
 export type LinkSort = "recent" | "popular";
 
-/** Lifecycle slice the paginated listing supports, decided by `expires_at`. */
+/**
+ * Lifecycle slice the paginated listing supports. A link is disabled while
+ * `disabled_at` is set or once `expires_at` has passed (isLinkOff).
+ */
 export type LinkStatus = "active" | "disabled" | "all";
 
 export interface LinkPageQuery {
@@ -103,14 +106,14 @@ function linkFilterSql(query: LinkFilterQuery): LinkFilterSql {
   }
 
   const now = query.now ?? Math.floor(Date.now() / 1000);
-  // A link is off from the second its expires_at names, the rule the
-  // redirect applies. Disable stamps the current second, so the listing must
-  // call the link disabled in that same second.
+  // A link is off while its owner has it disabled, and from the second its
+  // expires_at names. The redirect applies the same rules, and the admin
+  // lists both kinds under Disabled.
   if (query.status === "active") {
-    conds.push("(l.expires_at IS NULL OR l.expires_at > ?)");
+    conds.push("(l.disabled_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?))");
     binds.push(now);
   } else if (query.status === "disabled") {
-    conds.push("(l.expires_at IS NOT NULL AND l.expires_at <= ?)");
+    conds.push("(l.disabled_at IS NOT NULL OR (l.expires_at IS NOT NULL AND l.expires_at <= ?))");
     binds.push(now);
   }
 
@@ -360,8 +363,8 @@ export class LinkRepository {
   ): Promise<LinkWithSlugs | null> {
     // Write the supplied columns and no others. Merging the patch into a row
     // read beforehand and writing every column back would undo whatever a
-    // concurrent request changed in between: a label edit racing a disable
-    // would restore the old expires_at and switch the link back on.
+    // concurrent request changed in between. A label edit racing an expiry
+    // edit would put the old expiry back.
     const sets: string[] = [];
     const binds: (string | number | null)[] = [];
     if (updates.url !== undefined) {
@@ -397,19 +400,49 @@ export class LinkRepository {
     return (result.meta.changes ?? 0) > 0;
   }
 
+  /**
+   * Switch a link off. The expiry its owner set stays as it is, so enable
+   * can bring it back. Disabling a disabled link keeps the first second.
+   */
   static async disable(db: D1Database, id: number): Promise<LinkWithSlugs | null> {
     const link = await db.prepare("SELECT id FROM links WHERE id = ?").bind(id).first<{ id: number }>();
     if (!link) return null;
     const now = Math.floor(Date.now() / 1000);
-    await db.prepare("UPDATE links SET expires_at = ? WHERE id = ?").bind(now, id).run();
+    await db.prepare("UPDATE links SET disabled_at = COALESCE(disabled_at, ?) WHERE id = ?").bind(now, id).run();
     return LinkRepository.getById(db, id);
   }
 
+  /**
+   * Switch a link back on. A future expiry stays. An expiry that has passed
+   * is cleared too, or the link would stay off. The admin offers Enable for
+   * an expired link as for a disabled one.
+   */
   static async enable(db: D1Database, id: number): Promise<LinkWithSlugs | null> {
     const link = await db.prepare("SELECT id FROM links WHERE id = ?").bind(id).first<{ id: number }>();
     if (!link) return null;
-    await db.prepare("UPDATE links SET expires_at = NULL WHERE id = ?").bind(id).run();
+    const now = Math.floor(Date.now() / 1000);
+    await db
+      .prepare(
+        "UPDATE links SET disabled_at = NULL, expires_at = CASE WHEN expires_at <= ? THEN NULL ELSE expires_at END WHERE id = ?",
+      )
+      .bind(now, id)
+      .run();
     return LinkRepository.getById(db, id);
+  }
+
+  /**
+   * What a slug's cache entry needs from its link, read fresh. A slug write
+   * reads this after its own write, so a disable that landed in between is
+   * not overwritten by the state read before it.
+   */
+  static async redirectState(
+    db: D1Database,
+    id: number,
+  ): Promise<{ url: string; disabled_at: number | null; expires_at: number | null } | null> {
+    return db
+      .prepare("SELECT url, disabled_at, expires_at FROM links WHERE id = ?")
+      .bind(id)
+      .first<{ url: string; disabled_at: number | null; expires_at: number | null }>();
   }
 
   static async exists(db: D1Database, id: number): Promise<boolean> {

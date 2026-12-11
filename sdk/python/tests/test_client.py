@@ -221,6 +221,29 @@ def test_links_get_exposes_short_origin(client: Shrtnr) -> None:
 
 
 @respx.mock
+def test_links_get_exposes_disabled_at_apart_from_expires_at(client: Shrtnr) -> None:
+    """A disabled link keeps the expiry its owner set: the two are separate
+    fields."""
+    respx.get(f"{BASE_URL}/_/api/links/3").mock(
+        return_value=httpx.Response(
+            200, json=make_link_dict(link_id=3, expires_at=2_000_000_000, disabled_at=1_700_000_000)
+        ),
+    )
+    link = client.links.get(3)
+    assert link.disabled_at == 1_700_000_000
+    assert link.expires_at == 2_000_000_000
+
+
+@respx.mock
+def test_links_read_a_missing_disabled_at_as_none(client: Shrtnr) -> None:
+    """A deployment older than the field answers without it."""
+    legacy = make_link_dict(link_id=3)
+    del legacy["disabled_at"]
+    respx.get(f"{BASE_URL}/_/api/links/3").mock(return_value=httpx.Response(200, json=legacy))
+    assert client.links.get(3).disabled_at is None
+
+
+@respx.mock
 def test_links_list_exposes_short_origin(client: Shrtnr) -> None:
     """One response's links all share the same short_origin."""
     respx.get(f"{BASE_URL}/_/api/links").mock(

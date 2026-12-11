@@ -510,6 +510,13 @@ describe("links.get", () => {
     const link = await client().links.get(3);
     expect(link.shortOrigin).toBe("https://c.example");
   });
+
+  it("exposes disabled_at and expires_at apart, as disabledAt and expiresAt", async () => {
+    mockFetch(200, { ...stubLink, expires_at: 2_000_000_000, disabled_at: 1_700_000_000 });
+    const link = await client().links.get(3);
+    expect(link.disabledAt).toBe(1_700_000_000);
+    expect(link.expiresAt).toBe(2_000_000_000);
+  });
 });
 
 // A deployment older than the field answers without it. The SDK can be
@@ -536,6 +543,15 @@ describe("links without short_origin", () => {
       const result = await call(client());
       const links = Array.isArray(result) ? result : [result];
       expect(links.map((l) => l.shortOrigin)).toEqual(links.map(() => BASE));
+    });
+
+    // Older still, a deployment sends no disabled_at either. The type says
+    // number | null, so undefined would be a lie here too.
+    it(`${name} reads a missing disabled_at as null`, async () => {
+      mockFetch(200, body);
+      const result = (await call(client())) as unknown as { disabledAt: number | null } | { disabledAt: number | null }[];
+      const links = Array.isArray(result) ? result : [result];
+      expect(links.map((l) => l.disabledAt)).toEqual(links.map(() => null));
     });
   }
 

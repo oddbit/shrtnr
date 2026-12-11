@@ -350,7 +350,7 @@ describe("Links API", () => {
 // ---- Disable / Enable API ----
 
 describe("Disable / Enable API", () => {
-  it("POST /_/admin/api/links/:id/disable should set expires_at to now", async () => {
+  it("POST /_/admin/api/links/:id/disable should set disabled_at to now", async () => {
     const createRes = await SELF.fetch(
       authed("/_/admin/api/links", {
         method: "POST",
@@ -366,8 +366,8 @@ describe("Disable / Enable API", () => {
     const after = Math.floor(Date.now() / 1000);
     expect(res.status).toBe(200);
     const body = await res.json() as any;
-    expect(body.expires_at).toBeGreaterThanOrEqual(before);
-    expect(body.expires_at).toBeLessThanOrEqual(after);
+    expect(body.disabled_at).toBeGreaterThanOrEqual(before);
+    expect(body.disabled_at).toBeLessThanOrEqual(after);
   });
 
   it("POST /_/admin/api/links/:id/disable for non-existent link should return 404", async () => {

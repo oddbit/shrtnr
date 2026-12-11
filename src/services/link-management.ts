@@ -3,7 +3,7 @@
 
 import { LinkRepository, SlugRepository, ClickRepository, SettingRepository } from "../db";
 import type { ClickFilters, LinkSort, LinkStatus } from "../db";
-import { SlugCache } from "../kv";
+import { SlugCache, slugCacheEntry } from "../kv";
 import { DEFAULT_SLUG_LENGTH, LINKS_DEFAULT_PER_PAGE, LINKS_MAX_PER_PAGE, MAX_URL_LENGTH } from "../constants";
 import { generateUniqueSlug, validateSlugLength, validateCustomSlug } from "../slugs";
 import { BreakdownPage, ClickData, ClickStats, DashboardStats, Env, LinkWithSlugs, Slug, TimelineData, TimelineRange } from "../types";
@@ -85,9 +85,10 @@ export interface ListLinksPageOptions extends ListLinksOptions {
 
 /**
  * Why a rendered page has no rows, so the caller can pick the right empty copy.
- * `no-links` means the catalog itself is empty, `all-disabled` that every link
- * there is has expired, `no-matches` that the status filter selected none of
- * them, and `no-search-matches` that a search did.
+ * - `no-links`: the catalog itself is empty.
+ * - `all-disabled`: every link in it is off, disabled or expired.
+ * - `no-matches`: the status filter selected none of them.
+ * - `no-search-matches`: a search selected none of them.
  *
  * The last two are split here rather than in the page because this is where the
  * search is already trimmed. A caller re-deriving "did a search happen" from
@@ -158,7 +159,7 @@ export async function listLinksPage(env: Env, opts?: ListLinksPageOptions): Prom
     // A live search outranks the status filter: the query is the specific thing
     // the page can name back to the user, and it is the more likely culprit.
     else if (opts?.search?.trim()) emptyReason = "no-search-matches";
-    // Nothing active in a non-empty catalog means every link has expired. Any
+    // Nothing active in a non-empty catalog means every link is off. Any
     // other empty result is a status filter that selected none of them, which
     // is the opposite claim.
     else if (status === "active") emptyReason = "all-disabled";
@@ -271,11 +272,7 @@ export async function createLink(
   }
   if (!link) return fail(500, `Failed to claim a unique slug after ${CREATE_SLUG_ATTEMPTS} attempts`);
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: body.url,
-    disabled_at: null,
-    expires_at: body.expires_at ?? null,
-  });
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, null));
 
   return ok(link, 201);
 }
@@ -306,11 +303,7 @@ export async function updateLink(
 
   await Promise.all(
     link.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: link.url,
-        disabled_at: s.disabled_at,
-        expires_at: link.expires_at,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(link, s.disabled_at)),
     ),
   );
 
@@ -326,11 +319,7 @@ export async function disableLink(env: Env, id: number, identity: string): Promi
 
   await Promise.all(
     disabled.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: disabled.url,
-        disabled_at: s.disabled_at,
-        expires_at: disabled.expires_at,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(disabled, s.disabled_at)),
     ),
   );
 
@@ -347,11 +336,7 @@ export async function enableLink(env: Env, id: number, identity: string): Promis
 
   await Promise.all(
     enabled.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: enabled.url,
-        disabled_at: s.disabled_at,
-        expires_at: null,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(enabled, s.disabled_at)),
     ),
   );
 
@@ -412,15 +397,26 @@ export async function addCustomSlugToLink(
     throw e;
   }
 
-  await SlugCache.put(env.SLUG_KV, normalizedSlug, {
-    url: link.url,
-    disabled_at: null,
-    expires_at: link.expires_at,
-  });
+  await cacheSlugFromLink(env, linkId, normalizedSlug, null);
 
   return ok(slug, 201);
 }
 
+
+/**
+ * Cache one slug from its link as it stands after the slug's own write. The
+ * link read before that write can predate a disable that landed meanwhile:
+ * an entry built from it would keep the slug redirecting from the cache. A
+ * link deleted meanwhile took the slug with it, so its entry goes too.
+ */
+async function cacheSlugFromLink(env: Env, linkId: number, slug: string, slugDisabledAt: number | null): Promise<void> {
+  const link = await LinkRepository.redirectState(env.DB, linkId);
+  if (!link) {
+    await SlugCache.delete(env.SLUG_KV, slug);
+    return;
+  }
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, slugDisabledAt));
+}
 
 export async function setSlugPrimary(
   env: Env,
@@ -460,11 +456,7 @@ export async function disableSlug(
   const disabled = await SlugRepository.disable(env.DB, slug);
   if (!disabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: link.url,
-    disabled_at: disabled.disabled_at,
-    expires_at: link.expires_at,
-  });
+  await cacheSlugFromLink(env, linkId, slug, disabled.disabled_at);
 
   return ok(disabled);
 }
@@ -486,11 +478,7 @@ export async function enableSlug(
   const enabled = await SlugRepository.enable(env.DB, slug);
   if (!enabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: link.url,
-    disabled_at: null,
-    expires_at: link.expires_at,
-  });
+  await cacheSlugFromLink(env, linkId, slug, null);
 
   return ok(enabled);
 }
@@ -571,12 +559,6 @@ export async function getDashboardStats(
   return ok(await ClickRepository.getDashboardStats(env.DB, range, undefined, filters));
 }
 
-export async function findSlugForRedirect(
-  env: Env,
-  slug: string,
-): Promise<(import("../types").Slug & { url: string; expires_at: number | null }) | null> {
-  return SlugRepository.findByValue(env.DB, slug);
-}
 
 export interface SearchLinksOptions extends ListLinksOptions {
   includeOwner?: boolean;

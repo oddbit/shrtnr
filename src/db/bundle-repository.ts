@@ -196,7 +196,7 @@ export class BundleRepository {
          ORDER BY l.created_at DESC`,
       )
       .bind(bundleId)
-      .all<{ id: number; url: string; label: string | null; created_at: number; expires_at: number | null; created_via: string | null; created_by: string }>();
+      .all<{ id: number; url: string; label: string | null; created_at: number; expires_at: number | null; disabled_at: number | null; created_via: string | null; created_by: string }>();
 
     const links = linkRows.results ?? [];
     if (links.length === 0) return [];

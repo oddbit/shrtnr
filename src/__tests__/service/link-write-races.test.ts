@@ -14,7 +14,7 @@ import { SELF, env } from "cloudflare:test";
 import { applyMigrations, interleaveDb, resetData } from "../setup";
 import { LinkRepository } from "../../db";
 import { RANDOM_CHARSET } from "../../slugs";
-import { autoLabelLink, createLink, disableLink, getLink, updateLink } from "../../services/link-management";
+import { addCustomSlugToLink, autoLabelLink, createLink, disableLink, disableSlug, enableSlug, getLink, updateLink } from "../../services/link-management";
 import type { Env } from "../../types";
 
 const OWNER = "owner@example.com";
@@ -76,7 +76,7 @@ describe("the background title fetch and what the owner does meanwhile", () => {
     await autoLabelLink(racing, id, "https://example.com/page", async () => "Fetched page title");
 
     const link = await getLink(e, id);
-    expect(link.ok && link.data.expires_at).not.toBeNull();
+    expect(link.ok && link.data.disabled_at).not.toBeNull();
     expect(await redirectStatus(slug)).toBe(404);
   });
 });
@@ -94,7 +94,7 @@ describe("an edit and a disable that overlap", () => {
     expect(edited.ok).toBe(true);
     const link = await getLink(e, id);
     expect(link.ok && link.data.label).toBe("Renamed");
-    expect(link.ok && link.data.expires_at).not.toBeNull();
+    expect(link.ok && link.data.disabled_at).not.toBeNull();
     // The redirect reads the cache the two writes left behind.
     expect(await redirectStatus(slug)).toBe(404);
   });
@@ -173,5 +173,34 @@ describe("createLink when the slug it picked is taken a moment later", () => {
       createLink({ ...e, DB: broken }, { url: "https://example.com/broken", created_by: OWNER }),
     ).rejects.toThrow("database is locked");
     expect(await LinkRepository.count(env.DB)).toBe(0);
+  });
+});
+
+// A slug write builds the slug's cache entry from the link. Read before the
+// write, that link can be enabled while the owner disables it meanwhile, and
+// the slug then keeps redirecting from the cache.
+describe("a slug write and a link disable that overlap", () => {
+  it("a custom slug added as the link is disabled does not redirect", async () => {
+    const { id } = await newLink();
+    const racing = interleaveDb(SLUG_INSERT, async () => {
+      expect((await disableLink(e, id, OWNER)).ok).toBe(true);
+    });
+
+    expect((await addCustomSlugToLink({ ...e, DB: racing }, id, { slug: "promo" })).ok).toBe(true);
+
+    expect(await redirectStatus("promo")).toBe(404);
+  });
+
+  it("a custom slug enabled as the link is disabled does not redirect", async () => {
+    const { id } = await newLink();
+    expect((await addCustomSlugToLink(e, id, { slug: "promo" })).ok).toBe(true);
+    expect((await disableSlug(e, id, "promo", OWNER)).ok).toBe(true);
+    const racing = interleaveDb(/^\s*UPDATE\s+slugs\b/i, async () => {
+      expect((await disableLink(e, id, OWNER)).ok).toBe(true);
+    });
+
+    expect((await enableSlug({ ...e, DB: racing }, id, "promo", OWNER)).ok).toBe(true);
+
+    expect(await redirectStatus("promo")).toBe(404);
   });
 });

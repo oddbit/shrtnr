@@ -256,8 +256,8 @@ describe("MCP tool behavior (service layer)", () => {
     const result = await disableLink(env as never, created.data.id, created.data.created_by);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.expires_at).toBeDefined();
-      expect(result.data.expires_at).not.toBeNull();
+      expect(result.data.disabled_at).toBeDefined();
+      expect(result.data.disabled_at).not.toBeNull();
     }
   });
 

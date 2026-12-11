@@ -95,14 +95,14 @@ sequenceDiagram
     W->>D1: waitUntil(recordClick)
 ```
 
-Disabled, expired or unknown: 404. The click (referrer, country, device, UTM, bot flag, self-referrer flag, fingerprint) is written after the response.
+Disabled (slug or link), expired or unknown: 404. A link's `disabled_at` and `expires_at` are separate columns: disable and enable leave a future expiry as set. The click (referrer, country, device, UTM, bot flag, self-referrer flag, fingerprint) is written after the response.
 
 ## Storage roles
 
 | Store | Holds | Consistency |
 |---|---|---|
 | D1 | links, slugs, clicks, bundles, settings, API key hashes | source of truth |
-| KV `SLUG_KV` | `slug → {url, disabled_at, expires_at}`; `wcache:ver:<identity>`; `schema:version` | eventually consistent; written by every slug-changing service call |
+| KV `SLUG_KV` | `slug → {url, disabled_at, expires_at}`, `disabled_at` from the slug or else its link; `wcache:ver:<identity>`; `schema:version` | eventually consistent; written by every slug-changing service call |
 | Cache API | rendered widget fragments, 30 to 60 s TTL | per colo; key includes identity, language, filters, KV version |
 | Durable Object storage | MCP session state | per session |
 
@@ -111,6 +111,16 @@ Disabled, expired or unknown: 404. The click (referrer, country, device, UTM, bo
 A Deploy to Cloudflare click provisions an empty D1. The Worker applies `migrations/*.sql` itself on first request, from the bundle `src/db/migrations.generated.ts`, using wrangler's `d1_migrations` table. Either path (Worker or `wrangler d1 migrations apply`) can run first.
 
 On migration failure: no schema means 503 everywhere. Older schema present means redirects keep serving and operator routes get the 503 page. `/_/setup` reports status and retries.
+
+**Rolling back past a migration.** Migrations only add, and an older build ignores what it does not know. The exception is 0008's `links.disabled_at`: a build before it reads disable from `expires_at` alone, so it serves links disabled after 0008. Before deploying such a build, fold each disable back into the expiry:
+
+```sql
+UPDATE links SET expires_at = disabled_at
+WHERE disabled_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > disabled_at);
+```
+
+A future expiry on a disabled link is lost, as before 0008. Redeploying a newer build needs nothing: those links stay off, and Enable clears the passed expiry.
 
 ## Clients outside the Worker
 

@@ -48,7 +48,12 @@ export const LinkSchema = z
     url: z.string().url().max(MAX_URL_LENGTH).openapi({ example: "https://example.com/long-url" }),
     label: z.string().nullable().openapi({ example: "Marketing landing" }),
     created_at: z.number().int(),
-    expires_at: z.number().int().nullable().openapi({ description: "Unix seconds; null means no expiry." }),
+    expires_at: z.number().int().nullable().openapi({
+      description: "Unix seconds the link stops redirecting; null means no expiry. Disable and enable leave a future expiry as set.",
+    }),
+    disabled_at: z.number().int().nullable().openapi({
+      description: "Unix seconds the owner disabled the link; null while enabled. The link redirects only while `disabled_at` is null and `expires_at` is null or in the future.",
+    }),
     created_via: z.string().nullable(),
     created_by: z.string(),
     slugs: z.array(SlugSchema),

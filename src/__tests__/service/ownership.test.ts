@@ -40,7 +40,7 @@ describe("Link ownership: disable", () => {
     const result = await disableLink(env as any, link.id, OWNER);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.expires_at).toBeGreaterThanOrEqual(before);
+      expect(result.data.disabled_at).toBeGreaterThanOrEqual(before);
     }
   });
 
@@ -360,14 +360,14 @@ describe("Collaboration: adding slugs", () => {
   });
 });
 
-describe("Link disable via expires_at", () => {
-  it("disabling a link sets expires_at to now", async () => {
+describe("Link disable via disabled_at", () => {
+  it("disabling a link sets disabled_at to now", async () => {
     const link = await createOwnedLink();
     const before = Math.floor(Date.now() / 1000);
     const result = await disableLink(env as any, link.id, OWNER);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.data.expires_at).toBeGreaterThanOrEqual(before);
+      expect(result.data.disabled_at).toBeGreaterThanOrEqual(before);
     }
   });
 

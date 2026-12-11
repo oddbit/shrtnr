@@ -18,7 +18,6 @@ export {
   getDashboardStats,
   searchLinks,
   listLinksByOwner,
-  findSlugForRedirect,
   recordClick,
 } from "./link-management";
 export type { LinksEmptyReason } from "./link-management";

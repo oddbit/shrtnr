@@ -146,6 +146,8 @@ Model fields use camelCase. Each `fromJson` factory maps the snake_case wire JSO
 
 Every `Link` carries `shortOrigin`: the origin this deployment hands short URLs out on. It is the deployment's `SHORT_ORIGIN` when set, otherwise the request origin. `client.config.get()` returns the same value in `Config.shortOrigin`. Build short URLs as `${shortOrigin}/${slug}` so they match the copy button, the QR code and the redirects. Deployments older than the field omit it, so the SDK fills in the origin of `baseUrl`.
 
+A link is off while `disabledAt` is set or once `expiresAt` has passed. `links.disable()` and `links.enable()` leave a future `expiresAt` as set; `enable()` clears one that has passed. Deployments older than `disabledAt` omit it and record a disable in `expiresAt`, so the SDK reads it as `null`.
+
 Timestamp fields (`createdAt`, `expiresAt`, `disabledAt`, `archivedAt`, `updatedAt`) are plain `int` Unix seconds, matching the wire format.
 
 Key types exported from `package:shrtnr/shrtnr.dart`:

@@ -62,6 +62,11 @@ class Link:
     # Last and defaulted, so code that builds a Link by hand keeps working.
     # Every Link the client returns carries the real origin.
     short_origin: str = ""
+    # Unix seconds the owner disabled the link, or None while enabled. The
+    # link redirects only while this is None and expires_at is None or in the
+    # future. Disable and enable leave a future expires_at as set. A deployment
+    # older than the field sends none and records a disable in expires_at.
+    disabled_at: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any], default_origin: str = "") -> Link:
@@ -70,6 +75,7 @@ class Link:
         """
         delta = data.get("delta_pct")
         expires = data.get("expires_at")
+        disabled = data.get("disabled_at")
         return cls(
             id=int(data["id"]),
             url=str(data["url"]),
@@ -82,6 +88,7 @@ class Link:
             total_clicks=int(data.get("total_clicks", 0)),
             delta_pct=float(delta) if delta is not None else None,
             short_origin=str(data.get("short_origin") or default_origin),
+            disabled_at=int(disabled) if disabled is not None else None,
         )
 
 
