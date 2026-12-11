@@ -2,6 +2,14 @@
 
 All notable changes to the SDK are documented in this file.
 
+## 1.4.0 (2026-12-11)
+
+Links tell disabled apart from expired.
+
+- **`Link.disabledAt`** carries the second the owner disabled the link, or `null` while it is enabled. `expiresAt` keeps the expiry the owner set: disable and enable leave a future one alone, and enable clears one that has passed. A link is off while `disabledAt` is set or once `expiresAt` has passed. It needs app 0.45.0 or later.
+- **Older deployments still work.** A Worker that predates the field answers without it and records a disable in `expiresAt`. Every method that returns a link then reads `disabledAt` as `null`. The Python and Dart SDKs behave the same in 1.4.0 and 2.4.0.
+- Records the spec hash for app 0.45.0. Dev dependencies are on their latest releases.
+
 ## 1.3.1 (2026-11-24)
 
 A safety fix on the slug methods. No public surface changes.
