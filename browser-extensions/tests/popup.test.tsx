@@ -232,6 +232,15 @@ describe("Popup: error states", () => {
     });
   });
 
+  it("renders a generic validation message when the server sent no text", async () => {
+    mockedShorten.mockRejectedValue(new ExtensionError("validation", undefined, 422));
+    await renderPopup();
+    await waitFor(() => {
+      expect(screen.getByText(/refused the request/i)).toBeTruthy();
+    });
+    expect(document.body.textContent).not.toContain("{message}");
+  });
+
   it("renders validation error using server message directly", async () => {
     mockedShorten.mockRejectedValue(new ExtensionError("validation", "URL too long", 422));
     await renderPopup();

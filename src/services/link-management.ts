@@ -186,6 +186,14 @@ export async function getLink(env: Env, id: number, opts?: GetLinkOptions): Prom
   return ok(enriched);
 }
 
+/**
+ * The link's slugs that have ever been clicked, as the delete guards count:
+ * lifetime, unfiltered. The link has a click once any of its slugs does.
+ */
+export async function getClickedSlugs(env: Env, linkId: number): Promise<ServiceResult<Set<string>>> {
+  return ok(await SlugRepository.clickedSlugs(env.DB, linkId));
+}
+
 export async function getLinkBySlug(env: Env, slug: string, opts?: GetLinkOptions): Promise<ServiceResult<LinkWithSlugs>> {
   const sinceTs = rangeToSinceTs(opts?.range);
   const link = await LinkRepository.getBySlug(env.DB, slug, { filters: opts?.filters, sinceTs });

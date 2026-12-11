@@ -69,6 +69,13 @@ async function getActiveTabUrl(): Promise<string | null> {
   }
 }
 
+// A validation error whose server sent no text (a proxy's HTML 400, say)
+// has nothing to fill `{message}` with, so it takes the generic wording.
+function errorMessageKey(category: ErrorCategory, serverMessage?: string): string {
+  if (category === "validation" && !serverMessage) return "error.validationGeneric";
+  return categoryToMessageKey(category);
+}
+
 function categoryToMessageKey(category: ErrorCategory): string {
   switch (category) {
     case "internal-page":
@@ -356,6 +363,14 @@ export function Popup({ lang }: { lang?: SupportedLanguage } = {}) {
   );
 }
 
+// The base URL that created this link moments ago answers the slug request,
+// so a 404 there means the link is gone. The host-configuration wording of
+// the shorten screen would point the user at the wrong cause.
+function slugErrorKey(category: ErrorCategory, serverMessage?: string): string {
+  if (category === "not-found") return "error.linkGone";
+  return errorMessageKey(category, serverMessage);
+}
+
 function SuccessView({
   t,
   state,
@@ -377,7 +392,8 @@ function SuccessView({
   const adminUrl = `${baseUrl}/_/admin/links/${link.id}`;
   const otherRecent = recent.filter((r) => r.id !== link.id);
   const slugBusy = slugState.kind === "running";
-  const slugErrorParams: Record<string, string> = {};
+  // The network message names the host.
+  const slugErrorParams: Record<string, string> = { host: hostFromUrl(baseUrl) };
   if (slugState.kind === "error" && slugState.category === "validation" && slugState.serverMessage) {
     slugErrorParams.message = slugState.serverMessage;
   }
@@ -469,7 +485,7 @@ function SuccessView({
         </div>
         {slugState.kind === "error" && (
           <p class="form-status form-status-error" role="alert">
-            {t(categoryToMessageKey(slugState.category) as never, slugErrorParams)}
+            {t(slugErrorKey(slugState.category, slugState.serverMessage) as never, slugErrorParams)}
           </p>
         )}
       </form>
@@ -529,7 +545,7 @@ function ErrorView({
   onRetry: () => void;
   onOpenSettings: () => void;
 }) {
-  const messageKey = categoryToMessageKey(state.category);
+  const messageKey = errorMessageKey(state.category, state.serverMessage);
   const params: Record<string, string> = {};
   if (state.baseUrl) params.host = hostFromUrl(state.baseUrl);
   if (state.category === "validation" && state.serverMessage) params.message = state.serverMessage;

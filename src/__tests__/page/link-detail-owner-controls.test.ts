@@ -107,3 +107,60 @@ describe("link detail: the expiry line", () => {
     expect(expiryDisplay(html)).toMatch(new RegExp(`<strong\\b[^>]*\\bdata-local-date="${expiresAt}"[^>]*>[^<]*2033`));
   });
 });
+
+// Rule 5 (CLAUDE.md, "Authorization model"): the page offers Delete at zero
+// clicks and Disable after the first. It counts over the link's whole life
+// with no filter. The page's own numbers follow the viewer's range and
+// filters. A link whose clicks all fall outside them shows 0 and must still
+// offer Disable, because the server refuses the delete.
+describe("link detail: Delete or Disable follows the lifetime, unfiltered click count", () => {
+  const DAY = 86400;
+
+  async function click(slug: string, ageDays: number, isBot = 0): Promise<void> {
+    const at = Math.floor(Date.now() / 1000) - ageDays * DAY;
+    await env.DB.prepare(
+      "INSERT INTO clicks (slug, clicked_at, link_mode, is_bot, is_self_referrer) VALUES (?, ?, 'link', ?, 0)",
+    )
+      .bind(slug, at, isBot)
+      .run();
+  }
+
+  it("offers Delete for the link and its custom slug while neither has a click", async () => {
+    const html = await detailHtml(await seed(VIEWER));
+    expect(html).toContain("showDeleteLinkModal(");
+    expect(html).not.toContain("showDisableLinkModal(");
+    expect(html).toContain("confirmDeleteSlug(");
+    expect(html).not.toContain("confirmDisableSlug(");
+  });
+
+  it("offers Disable when the only clicks are older than the default range", async () => {
+    const id = await seed(VIEWER);
+    await click("sys", 60);
+    await click("custom-one", 60);
+    const html = await detailHtml(id);
+    expect(html).toContain("showDisableLinkModal(");
+    expect(html).not.toContain("showDeleteLinkModal(");
+    expect(html).toContain("confirmDisableSlug(");
+    expect(html).not.toContain("confirmDeleteSlug(");
+  });
+
+  it("offers Disable when the only clicks are bot clicks the viewer filters out", async () => {
+    const id = await seed(VIEWER);
+    await click("sys", 0, 1);
+    await click("custom-one", 0, 1);
+    const html = await detailHtml(id);
+    expect(html).toContain("showDisableLinkModal(");
+    expect(html).not.toContain("showDeleteLinkModal(");
+    expect(html).toContain("confirmDisableSlug(");
+    expect(html).not.toContain("confirmDeleteSlug(");
+  });
+
+  it("keeps Delete on a custom slug with no click of its own on a clicked link", async () => {
+    const id = await seed(VIEWER);
+    await click("sys", 60);
+    const html = await detailHtml(id);
+    expect(html).toContain("showDisableLinkModal(");
+    expect(html).toContain("confirmDeleteSlug(");
+    expect(html).not.toContain("confirmDisableSlug(");
+  });
+});

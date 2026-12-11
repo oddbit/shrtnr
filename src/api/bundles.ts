@@ -409,7 +409,7 @@ const addLinkToBundleRoute = createRoute({
   middleware: [requireScope("create")] as const,
   request: {
     params: IdParamSchema,
-    body: { content: { "application/json": { schema: AddBundleLinkBodySchema } } },
+    body: { required: true, content: { "application/json": { schema: AddBundleLinkBodySchema } } },
   },
   responses: {
     200: { description: "Added.", content: { "application/json": { schema: z.object({ added: z.boolean() }) } } },
@@ -422,6 +422,8 @@ const addLinkToBundleRoute = createRoute({
 
 bundlesApp.openapi(addLinkToBundleRoute, async (c) => {
   const { id } = c.req.valid("param") as { id: number };
+  // The body is required, so the validator refuses a request without a
+  // positive integer link_id before this runs.
   const { link_id } = c.req.valid("json") as { link_id: number };
   return fromServiceResult(await addLinkToBundle(c.env, id, link_id, c.var.auth.identity)) as never;
 }, paramHook);

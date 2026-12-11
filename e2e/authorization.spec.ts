@@ -29,9 +29,14 @@ import { BASE_URL, IDENTITY, type Seed } from "./env";
  * 8. Anyone contributes links to any bundle.
  *
  * Runs in its own project after the counting specs. Every fixture is a seeded
- * link the setup project owns, chosen so the listing spec's assertions hold:
- * no link is created that survives the run, and the one custom slug that
- * keeps its click hands the primary chip back to the system slug.
+ * link the setup project owns, chosen so the listing spec's assertions hold.
+ * The one custom slug that keeps its click hands the primary chip back to the
+ * system slug.
+ *
+ * One exception: the rule 5 step on filtered clicks creates a link and gives
+ * it a bot click. That link can never be deleted, so it survives the run. No
+ * spec in this project or after it counts links. A spec that does must allow
+ * for it.
  */
 
 /** A second identity, signed in through the same dev login the setup uses. */
@@ -188,6 +193,33 @@ test.describe("rule 5: clicked means disable, not delete", () => {
     await moreActions(page).click();
     await expect(menuItem(page, "Disable")).toBeVisible();
     await expect(menuItem(page, "Delete")).toHaveCount(0);
+  });
+
+  test("a click the page's own count filters out still means Disable", async ({ page }) => {
+    // The count that picks the action is lifetime and unfiltered. The page
+    // hides bot clicks by default, so this link reads 0 clicks. The server
+    // still refuses its delete.
+    const created = await ownerApi.post("/_/admin/api/links", {
+      data: { url: `https://e2e.example/authz-bot-${Date.now()}`, label: "Authz bot-clicked link" },
+    });
+    expect(created.status()).toBe(201);
+    const link = (await created.json()) as ApiLink;
+    const slug = link.slugs[0].slug;
+    const hit = await ownerApi.get(`/${slug}`, { maxRedirects: 0, headers: { "user-agent": "curl/8.5.0" } });
+    expect(hit.status()).toBeGreaterThanOrEqual(300);
+    expect(hit.status()).toBeLessThan(400);
+    // Unfiltered read: the bot click has landed.
+    await expect
+      .poll(async () => (await readLink(ownerApi, link.id)).total_clicks, { timeout: 15_000 })
+      .toBeGreaterThanOrEqual(1);
+
+    const errors = watchErrors(page);
+    await page.goto(`/_/admin/links/${link.id}`);
+    await expect(slugRow(page, slug).locator("[data-slug-count]")).toHaveText("0");
+    await moreActions(page).click();
+    await expect(menuItem(page, "Disable")).toBeVisible();
+    await expect(menuItem(page, "Delete")).toHaveCount(0);
+    errors.assertClean();
   });
 
   test("a disabled link offers Enable and neither Delete nor Disable", async ({ page }) => {

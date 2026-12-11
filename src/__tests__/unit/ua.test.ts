@@ -48,6 +48,35 @@ describe("parseDeviceType", () => {
     ).toBe("tablet");
   });
 
+  // Chrome, Firefox and Edge on iPad, in-app webviews and Safari with
+  // desktop mode off send "Mobile/15E148" beside "iPad". The fixture above
+  // omits that token. It passed while those iPads counted as phones.
+  it("should detect an iPad that sends the Mobile token as tablet", () => {
+    expect(
+      parseDeviceType(
+        "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("tablet");
+  });
+
+  // Safari on most iPads requests the desktop site by default. It sends a
+  // Mac UA with no iPad token, so the parser cannot tell it from a Mac. This
+  // pins that known limit.
+  it("counts default iPad Safari, which sends a Mac UA, as desktop macOS", () => {
+    const ua =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+    expect(parseDeviceType(ua)).toBe("desktop");
+    expect(parseOS(ua)).toBe("macos");
+  });
+
+  it("should detect Chrome on iPad as tablet", () => {
+    expect(
+      parseDeviceType(
+        "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("tablet");
+  });
+
   it("should detect Android tablet as tablet", () => {
     expect(
       parseDeviceType(
@@ -108,6 +137,58 @@ describe("parseBrowser", () => {
 
   it("should return Other for unknown UA", () => {
     expect(parseBrowser("curl/7.68.0")).toBe("Other");
+  });
+  // The iOS builds of Chrome, Firefox and Edge name themselves with an
+  // "iOS" token instead of the desktop one.
+  it("should detect Chrome on iOS", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Chrome");
+  });
+
+  it("should detect Firefox on iOS", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/120.0 Mobile/15E148 Safari/605.1.15"
+      )
+    ).toBe("Firefox");
+  });
+
+  // Opera for iOS sends OPT/ (older builds OPiOS/), not OPR/. With
+  // Version/ beside it, the Safari check would claim it.
+  it("should detect Opera on iOS, which also sends Version/", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 OPT/4.0.0 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Opera");
+  });
+
+  it("should detect older Opera on iOS by its OPiOS token", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 12_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) OPiOS/16.0.14.122053 Mobile/15E148 Safari/9537.53"
+      )
+    ).toBe("Opera");
+  });
+
+  // The Google app sends GSA/ and no Version/, so it fell to Other.
+  it("should detect the Google app", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/300.0.598714682 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe("Google App");
+  });
+
+  it("should detect Edge on iOS, which also sends Version/", () => {
+    expect(
+      parseBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/120.0.2210.126 Mobile/15E148 Safari/605.1.15"
+      )
+    ).toBe("Edge");
   });
 });
 

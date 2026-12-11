@@ -68,6 +68,8 @@ const id: Translations = {
   "error.rateLimited": "Terlalu banyak permintaan. Coba lagi sebentar.",
   "error.server": "Server shrtnr Anda mengembalikan kesalahan.",
   "error.validation": "{message}",
+  "error.validationGeneric": "Server shrtnr Anda menolak permintaan ini.",
+  "error.linkGone": "Tautan ini sudah tidak ada di shrtnr Anda.",
   "error.invalidUrl": "URL tidak valid. Gunakan alamat lengkap, seperti https://shrtnr-anda.example.com.",
   "error.saveFailed": "Gagal menyimpan pengaturan. Coba lagi.",
   "error.clipboard": "Penyalinan gagal. Pilih tautan di atas untuk menyalinnya.",
