@@ -112,6 +112,16 @@ A Deploy to Cloudflare click provisions an empty D1. The Worker applies `migrati
 
 On migration failure: no schema means 503 everywhere. Older schema present means redirects keep serving and operator routes get the 503 page. `/_/setup` reports status and retries.
 
+**Rolling back past a migration.** Migrations only add, and an older build ignores what it does not know. The exception is 0008's `links.disabled_at`: a build before it reads disable from `expires_at` alone, so it serves links disabled after 0008. Before deploying such a build, fold each disable back into the expiry:
+
+```sql
+UPDATE links SET expires_at = disabled_at
+WHERE disabled_at IS NOT NULL
+  AND (expires_at IS NULL OR expires_at > disabled_at);
+```
+
+A future expiry on a disabled link is lost, as before 0008. Redeploying a newer build needs nothing: those links stay off, and Enable clears the passed expiry.
+
 ## Clients outside the Worker
 
 | Client | Path | Talks to |

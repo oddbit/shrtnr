@@ -1,10 +1,18 @@
 -- Record a link's disable apart from its expiry. Disable used to write the
--- current second into expires_at and enable wrote null, so an expiry the
--- owner set did not survive a disable and enable round trip (issue #70).
+-- current second into expires_at, and enable wrote null. An expiry the owner
+-- set did not survive a disable and enable round trip (issue #70).
 --
 -- A link is off while disabled_at is set or once expires_at has passed.
 -- Existing rows keep their values. A link disabled before this migration
--- still carries its disable second in expires_at, which reads as an expiry
--- that passed: it stays off, and enable clears a past expiry, so it comes
+-- still carries its disable second in expires_at. That reads as a passed
+-- expiry, so the link stays off. Enable clears a passed expiry, so it comes
 -- back as before.
+--
+-- A build older than this migration does not read disabled_at, and would
+-- serve links disabled after it. Before deploying such a build, fold each
+-- disable back into expires_at (docs/architecture.md, Schema bootstrap):
+--
+--   UPDATE links SET expires_at = disabled_at
+--   WHERE disabled_at IS NOT NULL
+--     AND (expires_at IS NULL OR expires_at > disabled_at);
 ALTER TABLE links ADD COLUMN disabled_at INTEGER;
