@@ -159,6 +159,8 @@ Model fields use snake_case, matching the wire format. Types are frozen dataclas
 
 Every `Link` carries `short_origin`: the origin this deployment hands short URLs out on. It is the deployment's `SHORT_ORIGIN` when set, otherwise the request origin. `client.config.get()` returns the same value. Build short URLs as `f"{short_origin}/{slug}"` so they match the copy button, the QR code and the redirects. Deployments older than the field omit it, so the SDK fills in the origin of `base_url`.
 
+A link is off while `disabled_at` is set or once `expires_at` has passed. `links.disable()` and `links.enable()` leave a future `expires_at` as set; `enable()` clears one that has passed. Deployments older than `disabled_at` omit it and record a disable in `expires_at`, so the SDK reads it as `None`.
+
 Key types exported from `shrtnr`:
 
 - `Link`, `Slug`, `Bundle`, `BundleWithSummary`, `BundleTopLink`
