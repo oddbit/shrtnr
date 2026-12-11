@@ -26,7 +26,12 @@ export interface Link {
   url: string;
   label: string | null;
   createdAt: number;
+  /// Unix seconds the link stops redirecting, or null for no expiry. Disable
+  /// and enable leave a future expiry as set.
   expiresAt: number | null;
+  /// Unix seconds the owner disabled the link, or null while enabled. The link
+  /// redirects only while this is null and `expiresAt` is null or in the future.
+  disabledAt: number | null;
   createdVia: string | null;
   createdBy: string;
   slugs: Slug[];

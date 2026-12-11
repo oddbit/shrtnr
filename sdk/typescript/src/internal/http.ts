@@ -4,7 +4,7 @@
 import { ShrtnrError } from "../errors";
 import type { Link } from "../models";
 import { keysToCamel, keysToSnake } from "./case";
-import { withShortOrigin } from "./link";
+import { withLinkDefaults } from "./link";
 
 /**
  * The JSON container a resource method can consume: a single resource
@@ -79,7 +79,7 @@ export class HttpClient {
     path: string,
     options: { body?: unknown; query?: Record<string, string | undefined>; shape?: JsonShape } = {},
   ): Promise<T> {
-    return this.request<T>(method, path, options).then((value) => withShortOrigin(value, this.origin));
+    return this.request<T>(method, path, options).then((value) => withLinkDefaults(value, this.origin));
   }
 
   async request<T>(

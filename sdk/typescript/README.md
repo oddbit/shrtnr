@@ -141,6 +141,8 @@ Model fields use camelCase. The SDK converts the snake_case wire JSON.
 
 Every `Link` carries `shortOrigin`: the origin this deployment hands short URLs out on. It is the deployment's `SHORT_ORIGIN` when set, otherwise the request origin. `client.config.get()` returns the same value. Build short URLs as `${shortOrigin}/${slug}` so they match the copy button, the QR code and the redirects. Deployments older than the field omit it, so the SDK fills in the origin of `baseUrl`.
 
+A link is off while `disabledAt` is set or once `expiresAt` has passed. `links.disable()` and `links.enable()` leave a future `expiresAt` as set; `enable()` clears one that has passed. Deployments older than `disabledAt` omit it and record a disable in `expiresAt`, so the SDK reads it as `null`.
+
 Key types exported from `@oddbit/shrtnr`:
 
 - `Link`, `Slug`, `Bundle`, `BundleWithSummary`, `BundleTopLink`, `Config`
