@@ -71,8 +71,9 @@ export class HttpClient {
 
   /**
    * request() for an endpoint that answers a link or a list of links. Every
-   * such call goes through here so none can forget the `shortOrigin` fallback
-   * for a deployment older than the field.
+   * such call goes through here so none can forget the defaults for a
+   * deployment older than a field: `shortOrigin` and `disabledAt`
+   * (withLinkDefaults).
    */
   requestLink<T extends Link | Link[]>(
     method: string,

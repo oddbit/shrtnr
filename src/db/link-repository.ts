@@ -45,7 +45,10 @@ function bucketByLink(slugs: Slug[]): Map<number, Slug[]> {
 /** Sort orders the paginated listing supports. */
 export type LinkSort = "recent" | "popular";
 
-/** Lifecycle slice the paginated listing supports, decided by `expires_at`. */
+/**
+ * Lifecycle slice the paginated listing supports. A link is disabled while
+ * `disabled_at` is set or once `expires_at` has passed (isLinkOff).
+ */
 export type LinkStatus = "active" | "disabled" | "all";
 
 export interface LinkPageQuery {
@@ -104,8 +107,8 @@ function linkFilterSql(query: LinkFilterQuery): LinkFilterSql {
 
   const now = query.now ?? Math.floor(Date.now() / 1000);
   // A link is off while its owner has it disabled, and from the second its
-  // expires_at names: the rules the redirect applies. The admin lists both
-  // kinds under Disabled.
+  // expires_at names. The redirect applies the same rules, and the admin
+  // lists both kinds under Disabled.
   if (query.status === "active") {
     conds.push("(l.disabled_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?))");
     binds.push(now);
@@ -360,8 +363,8 @@ export class LinkRepository {
   ): Promise<LinkWithSlugs | null> {
     // Write the supplied columns and no others. Merging the patch into a row
     // read beforehand and writing every column back would undo whatever a
-    // concurrent request changed in between: a label edit racing a disable
-    // would restore the old expires_at and switch the link back on.
+    // concurrent request changed in between. A label edit racing an expiry
+    // edit would put the old expiry back.
     const sets: string[] = [];
     const binds: (string | number | null)[] = [];
     if (updates.url !== undefined) {
@@ -411,8 +414,8 @@ export class LinkRepository {
 
   /**
    * Switch a link back on. A future expiry stays. An expiry that has passed
-   * is cleared too: the admin offers Enable for an expired link as for a
-   * disabled one, and the link would stay off with it.
+   * is cleared too, or the link would stay off. The admin offers Enable for
+   * an expired link as for a disabled one.
    */
   static async enable(db: D1Database, id: number): Promise<LinkWithSlugs | null> {
     const link = await db.prepare("SELECT id FROM links WHERE id = ?").bind(id).first<{ id: number }>();

@@ -85,9 +85,10 @@ export interface ListLinksPageOptions extends ListLinksOptions {
 
 /**
  * Why a rendered page has no rows, so the caller can pick the right empty copy.
- * `no-links` means the catalog itself is empty, `all-disabled` that every link
- * there is has expired, `no-matches` that the status filter selected none of
- * them, and `no-search-matches` that a search did.
+ * - `no-links`: the catalog itself is empty.
+ * - `all-disabled`: every link in it is off, disabled or expired.
+ * - `no-matches`: the status filter selected none of them.
+ * - `no-search-matches`: a search selected none of them.
  *
  * The last two are split here rather than in the page because this is where the
  * search is already trimmed. A caller re-deriving "did a search happen" from
@@ -158,7 +159,7 @@ export async function listLinksPage(env: Env, opts?: ListLinksPageOptions): Prom
     // A live search outranks the status filter: the query is the specific thing
     // the page can name back to the user, and it is the more likely culprit.
     else if (opts?.search?.trim()) emptyReason = "no-search-matches";
-    // Nothing active in a non-empty catalog means every link has expired. Any
+    // Nothing active in a non-empty catalog means every link is off. Any
     // other empty result is a status filter that selected none of them, which
     // is the opposite claim.
     else if (status === "active") emptyReason = "all-disabled";

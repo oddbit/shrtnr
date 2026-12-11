@@ -3,12 +3,12 @@
 
 // Disable and enable switch a link off and on. They leave the expiry its
 // owner set alone (issue #70). Disable used to write the current second into
-// expires_at and enable wrote null, so a link created to expire in six months
+// expires_at, and enable wrote null. A link created to expire in six months
 // came back from a disable and enable round trip with no expiry at all.
 //
 // A link is off while its owner has it disabled or once its expiry has
 // passed. The admin UI shows one Disabled state and one Enable action for
-// both, so enable must make either kind resolve again.
+// both. Enable must make either kind resolve again.
 
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { env, SELF } from "cloudflare:test";

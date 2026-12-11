@@ -24,9 +24,9 @@ export class SlugRepository {
     db: D1Database,
     slug: string,
   ): Promise<{ url: string; disabled_at: number | null; expires_at: number | null } | null> {
-    // l.* rather than naming links.disabled_at: the redirect keeps serving
-    // while a later migration has failed (schema-guard), and on the schema
-    // before 0008 that column does not exist. A named column would turn every
+    // l.* rather than naming links.disabled_at. The redirect keeps serving
+    // while a later migration has failed (schema-guard). On the schema before
+    // 0008 that column does not exist, and naming it would turn every
     // redirect into a 500 until the migration succeeds.
     const row = await db
       .prepare("SELECT s.disabled_at AS slug_disabled_at, l.* FROM slugs s JOIN links l ON s.link_id = l.id WHERE s.slug = ?")

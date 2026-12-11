@@ -9,7 +9,7 @@ export interface SlugCacheEntry {
 
 /**
  * The cache entry for one of a link's slugs. The redirect refuses an entry
- * whose disabled_at is set, so the entry carries the slug's own disable or,
+ * whose disabled_at is set. That field carries the slug's own disable or,
  * without one, the link's. A slug enabled on its own must not resolve while
  * its link is disabled.
  */
