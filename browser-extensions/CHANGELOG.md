@@ -2,6 +2,15 @@
 
 All notable changes to the shrtnr browser extensions are documented in this file.
 
+## 0.2.3 (2026-12-11)
+
+Clearer errors on the popup's slug form. No new permissions.
+
+- **Network errors name your host.** Adding a custom slug while offline printed "Can't reach your shrtnr at {host}." The form now fills in the configured host, as the error screen does.
+- **A 404 on the slug form says the link is gone.** The host that created the link a moment earlier also answers the slug request, so a 404 there means the link was deleted. The form no longer suggests a mistyped host.
+- **A validation error without server text gets a message.** A proxy's or firewall's bare 400 printed the literal `{message}`. The slug form and the error screen now show a generic message, translated in every locale.
+- Dev dependencies moved past the happy-dom, cross-spawn and node-forge advisories. None of them ships in the extension.
+
 ## 0.2.2 (2026-11-25)
 
 Two popup QR fixes. No new permissions.
