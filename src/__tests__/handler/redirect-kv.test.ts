@@ -175,6 +175,7 @@ describe("KV write-through on mutations", () => {
     const cached = await SlugCache.get(env.SLUG_KV, "abc");
     expect(cached).not.toBeNull();
     expect(cached!.expires_at).toBeNull();
+    expect(cached!.disabled_at).toBeNull();
   });
 
   it("updates KV when a slug is disabled", async () => {
