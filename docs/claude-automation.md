@@ -36,7 +36,7 @@ Three jobs, so no write token shares a job with code Claude wrote:
 
 **Changed after acceptance:** an issue whose title or description changed after the label, or in the same second, loses `accepted` and gets a comment. Adding the label again approves the current text.
 
-**No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it.
+**No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it. That run is red and does not start the next issue: if the cause is the workflow and not the issue, the next one would end the same way. The schedule or the next event starts the queue again.
 
 **Issue closed:** `claude-done.yml` removes `in-progress`, so a merged pull request leaves no stale label. While the issue is open the label stays, because it is what keeps the queue from picking the issue again: a pull request closed without merging leaves its issue open and `in-progress`. Remove the label to requeue it, or close the issue. Reopening a closed issue that is still `accepted` puts it back in the queue.
 
