@@ -1,7 +1,7 @@
 // Copyright 2026 Oddbit (https://oddbit.id)
 // SPDX-License-Identifier: Apache-2.0
 
-import { test, expect, request, type APIRequestContext } from "@playwright/test";
+import { test, expect, request, type APIRequestContext, type BrowserContext } from "@playwright/test";
 import { loadSeed, watchErrors } from "./helpers";
 import { BASE_URL, IDENTITY, type Seed } from "./env";
 
@@ -52,6 +52,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  // Enable first: clearing the expiry does not switch a disabled link back on.
+  await ownerApi.post(`/_/admin/api/links/${link().id}/enable`);
   await ownerApi.put(`/_/admin/api/links/${link().id}`, { data: { expires_at: null } });
   await ownerApi.dispose();
 });
@@ -122,16 +124,17 @@ test("the expiry line names the same day as the editor, for a viewer whose day d
 
 test("a disabled link shows its expiry, and Enable brings it back with that expiry", async ({ browser }) => {
   // Disable and enable switch the link off and on (issue #70). Disable used to
-  // overwrite the expiry with its own second, and Enable then cleared it, so
-  // the link came back with no expiry. The page took the disable second for
-  // the expiry date meanwhile.
-  expect((await ownerApi.put(`/_/admin/api/links/${link().id}`, { data: { expires_at: EXPIRES_AT } })).ok()).toBe(true);
-  expect((await ownerApi.post(`/_/admin/api/links/${link().id}/disable`)).ok()).toBe(true);
-
-  const context = await browser.newContext({ storageState: await ownerApi.storageState(), timezoneId: ZONE });
-  const page = await context.newPage();
-  const errors = watchErrors(page);
+  // overwrite the expiry with its own second. Enable then cleared it, and the
+  // link came back with no expiry. Meanwhile the page showed the disable
+  // second as the expiry date.
+  let context: BrowserContext | undefined;
   try {
+    expect((await ownerApi.put(`/_/admin/api/links/${link().id}`, { data: { expires_at: EXPIRES_AT } })).ok()).toBe(true);
+    expect((await ownerApi.post(`/_/admin/api/links/${link().id}/disable`)).ok()).toBe(true);
+
+    context = await browser.newContext({ storageState: await ownerApi.storageState(), timezoneId: ZONE });
+    const page = await context.newPage();
+    const errors = watchErrors(page);
     await page.goto(`/_/admin/links/${link().id}`);
     await expect(page.locator(".disabled-badge")).toBeVisible();
     await expect(page.locator(`#expiry-display [data-local-date="${EXPIRES_AT}"]`)).toBeVisible();
@@ -147,9 +150,9 @@ test("a disabled link shows its expiry, and Enable brings it back with that expi
     expect(await storedExpiry()).toBe(EXPIRES_AT);
     errors.assertClean();
   } finally {
-    // Leave the seeded link enabled for the specs after this one, also when
-    // an assertion above failed before the click on Enable.
+    // Leave the seeded link enabled for the specs after this one. This also
+    // runs when a step above failed before the click on Enable.
     await ownerApi.post(`/_/admin/api/links/${link().id}/enable`);
-    await context.close();
+    await context?.close();
   }
 });
