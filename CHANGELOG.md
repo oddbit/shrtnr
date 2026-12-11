@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.45.0 (2026-12-11)
+
+Disable and enable keep a link's expiry, plus fixes from the weekly review.
+
+- **Disable and enable keep the expiry the owner set.** Disable used to overwrite the expiry with its own second, and enable then cleared it. A link set to expire in six months came back with no expiry. Migration 0008 adds `links.disabled_at`: disable sets it, and enable clears it. Enable also clears an expiry that has passed, or the link would stay off. Links disabled before the upgrade stay off and come back through Enable as before.
+- **API clients: a disabled link now carries `disabled_at`.** `Link` gains the field, and `expires_at` keeps the owner's expiry. A client that read `expires_at <= now` as "disabled" must read `disabled_at` too. Clearing the expiry with `PUT {expires_at: null}` no longer re-enables a link: call `POST /links/{id}/enable`. The SDKs expose the field from npm 1.4.0, Python 1.4.0 and pub 2.4.0. Older SDK releases cannot tell a disabled link apart.
+- **Rolling back below 0.45.0 needs one UPDATE first.** A build before migration 0008 does not read `disabled_at`, so it would serve links disabled after the upgrade. `docs/architecture.md`, Schema bootstrap, gives the statement that folds each disable back into the expiry.
+- **A custom slug no longer outlives its link's disable.** A slug added or enabled while the owner disabled the link kept redirecting from the cache. Slug writes now cache from the link as it stands after the write.
+- **The link page offers Disable once a link has any click.** It chose between Delete and Disable from the counts it displays, which follow the range and click filters. A link idle for longer than the range, or clicked only by bots, was offered Delete, which the server refuses. The page now asks whether each slug was ever clicked, a cheaper read than a lifetime count.
+- **Click analytics name more devices and browsers.** iPads count as tablets. Chrome, Firefox, Edge and Opera for iOS and the Google app get their own labels. Default Safari on an iPad still reads as a Mac: it sends a desktop user agent. Stored clicks keep the labels they were recorded with.
+- **Two requests no longer answer 500.** A bodyless `POST /_/api/bundles/{id}/links` answers 400, and the spec marks the body required. The legacy `/_/links/:id` redirect percent-encodes the id.
+- Dependencies are on their latest releases. Lockfiles moved past the cross-spawn and node-forge advisories, which affected dev machines on Windows only.
+- The version bump refreshes the recorded spec hash in all three SDKs.
+
 ## 0.44.0 (2026-11-25)
 
 The settings page names the build a deployment runs, plus four fixes from the weekly review.
