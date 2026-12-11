@@ -230,6 +230,7 @@ class Link {
     required this.totalClicks,
     this.shortOrigin = '',
     this.deltaPct,
+    this.disabledAt,
   });
 
   /// Parses a link from its JSON representation.
@@ -257,6 +258,7 @@ class Link {
           _ => defaultOrigin,
         },
         deltaPct: (json['delta_pct'] as num?)?.toDouble(),
+        disabledAt: (json['disabled_at'] as num?)?.toInt(),
       );
 
   /// Unique link ID.
@@ -271,8 +273,15 @@ class Link {
   /// Unix seconds when the link was created.
   final int createdAt;
 
-  /// Unix seconds expiry, or null for no expiry.
+  /// Unix seconds the link stops redirecting, or null for no expiry. Disable
+  /// and enable leave a future expiry as set.
   final int? expiresAt;
+
+  /// Unix seconds the owner disabled the link, or null while enabled. The
+  /// link redirects only while this is null and [expiresAt] is null or in the
+  /// future. A deployment older than the field sends none and records a
+  /// disable in [expiresAt].
+  final int? disabledAt;
 
   /// How the link was created (`sdk`, `api`, `ui`). Null for legacy links.
   final String? createdVia;
@@ -315,6 +324,7 @@ class Link {
     int? totalClicks,
     String? shortOrigin,
     Object? deltaPct = _unset,
+    Object? disabledAt = _unset,
   }) {
     return Link(
       id: id ?? this.id,
@@ -332,6 +342,8 @@ class Link {
       shortOrigin: shortOrigin ?? this.shortOrigin,
       deltaPct:
           identical(deltaPct, _unset) ? this.deltaPct : deltaPct as double?,
+      disabledAt:
+          identical(disabledAt, _unset) ? this.disabledAt : disabledAt as int?,
     );
   }
 }

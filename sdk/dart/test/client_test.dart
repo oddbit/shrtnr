@@ -84,6 +84,7 @@ Map<String, Object?> _linkJson({
       'label': null,
       'created_at': 1000000,
       'expires_at': null,
+      'disabled_at': null,
       'created_via': 'sdk',
       'created_by': 'owner@example.com',
       'slugs': slugs,
@@ -470,6 +471,26 @@ void main() {
       final link = await m.client.links.get(3);
       expect(link.shortOrigin, 'https://c.example');
     });
+
+    test('exposes disabled_at and expires_at apart', () async {
+      final m = _mock(
+        status: 200,
+        body: <String, Object?>{
+          ..._linkJson(),
+          'expires_at': 2000000000,
+          'disabled_at': 1700000000,
+        },
+      );
+      final link = await m.client.links.get(3);
+      expect(link.disabledAt, 1700000000);
+      expect(link.expiresAt, 2000000000);
+    });
+
+    test('reads a missing disabled_at as null', () async {
+      final m = _mock(status: 200, body: _linkJson()..remove('disabled_at'));
+      final link = await m.client.links.get(3);
+      expect(link.disabledAt, isNull);
+    });
   });
 
   // A deployment older than the field answers without it. The SDK can be
@@ -680,6 +701,15 @@ void main() {
       final copy = link.copyWith(label: null, expiresAt: null);
       expect(copy.label, isNull);
       expect(copy.expiresAt, isNull);
+    });
+
+    test('disabledAt is preserved when omitted and cleared by null', () {
+      final link = Link.fromJson(<String, Object?>{
+        ..._linkJson(id: 5),
+        'disabled_at': 1700000000,
+      });
+      expect(link.copyWith().disabledAt, 1700000000);
+      expect(link.copyWith(disabledAt: null).disabledAt, isNull);
     });
 
     test('passing a value overrides only that field', () {
