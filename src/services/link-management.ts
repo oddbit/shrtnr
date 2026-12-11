@@ -558,12 +558,6 @@ export async function getDashboardStats(
   return ok(await ClickRepository.getDashboardStats(env.DB, range, undefined, filters));
 }
 
-export async function findSlugForRedirect(
-  env: Env,
-  slug: string,
-): Promise<(import("../types").Slug & { url: string; expires_at: number | null }) | null> {
-  return SlugRepository.findByValue(env.DB, slug);
-}
 
 export interface SearchLinksOptions extends ListLinksOptions {
   includeOwner?: boolean;
