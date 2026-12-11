@@ -3,7 +3,7 @@
 
 import { LinkRepository, SlugRepository, ClickRepository, SettingRepository } from "../db";
 import type { ClickFilters, LinkSort, LinkStatus } from "../db";
-import { SlugCache } from "../kv";
+import { SlugCache, slugCacheEntry } from "../kv";
 import { DEFAULT_SLUG_LENGTH, LINKS_DEFAULT_PER_PAGE, LINKS_MAX_PER_PAGE, MAX_URL_LENGTH } from "../constants";
 import { generateUniqueSlug, validateSlugLength, validateCustomSlug } from "../slugs";
 import { BreakdownPage, ClickData, ClickStats, DashboardStats, Env, LinkWithSlugs, Slug, TimelineData, TimelineRange } from "../types";
@@ -271,11 +271,7 @@ export async function createLink(
   }
   if (!link) return fail(500, `Failed to claim a unique slug after ${CREATE_SLUG_ATTEMPTS} attempts`);
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: body.url,
-    disabled_at: null,
-    expires_at: body.expires_at ?? null,
-  });
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, null));
 
   return ok(link, 201);
 }
@@ -306,11 +302,7 @@ export async function updateLink(
 
   await Promise.all(
     link.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: link.url,
-        disabled_at: s.disabled_at,
-        expires_at: link.expires_at,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(link, s.disabled_at)),
     ),
   );
 
@@ -326,11 +318,7 @@ export async function disableLink(env: Env, id: number, identity: string): Promi
 
   await Promise.all(
     disabled.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: disabled.url,
-        disabled_at: s.disabled_at,
-        expires_at: disabled.expires_at,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(disabled, s.disabled_at)),
     ),
   );
 
@@ -347,11 +335,7 @@ export async function enableLink(env: Env, id: number, identity: string): Promis
 
   await Promise.all(
     enabled.slugs.map((s) =>
-      SlugCache.put(env.SLUG_KV, s.slug, {
-        url: enabled.url,
-        disabled_at: s.disabled_at,
-        expires_at: null,
-      }),
+      SlugCache.put(env.SLUG_KV, s.slug, slugCacheEntry(enabled, s.disabled_at)),
     ),
   );
 
@@ -412,11 +396,7 @@ export async function addCustomSlugToLink(
     throw e;
   }
 
-  await SlugCache.put(env.SLUG_KV, normalizedSlug, {
-    url: link.url,
-    disabled_at: null,
-    expires_at: link.expires_at,
-  });
+  await SlugCache.put(env.SLUG_KV, normalizedSlug, slugCacheEntry(link, null));
 
   return ok(slug, 201);
 }
@@ -460,11 +440,7 @@ export async function disableSlug(
   const disabled = await SlugRepository.disable(env.DB, slug);
   if (!disabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: link.url,
-    disabled_at: disabled.disabled_at,
-    expires_at: link.expires_at,
-  });
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, disabled.disabled_at));
 
   return ok(disabled);
 }
@@ -486,11 +462,7 @@ export async function enableSlug(
   const enabled = await SlugRepository.enable(env.DB, slug);
   if (!enabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, {
-    url: link.url,
-    disabled_at: null,
-    expires_at: link.expires_at,
-  });
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, null));
 
   return ok(enabled);
 }

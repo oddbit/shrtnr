@@ -9,6 +9,7 @@ import { RangePicker } from "../components/range-picker";
 import { fmtNumber } from "../i18n/format";
 import { LINKS_PER_PAGE_OPTIONS } from "../constants";
 import { pickPrimarySlug } from "../slugs";
+import { isLinkOff } from "../link-state";
 import type { LinksEmptyReason } from "../services";
 
 function formatDate(ts: number, lang: string): string {
@@ -234,8 +235,7 @@ export const LinksPage: FC<Props> = ({
   lang,
 }) => {
   const now = Math.floor(Date.now() / 1000);
-  const isLinkDisabled = (l: LinkWithSlugs) =>
-    l.expires_at != null && l.expires_at <= now;
+  const isLinkDisabled = (l: LinkWithSlugs) => isLinkOff(l, now);
 
   const { currentPage, pageCount, perPage: rowsPerPage, start } = pageWindow(page, perPage, totalPages);
 

@@ -200,7 +200,13 @@ FROM clicks_backup`,
       `CREATE INDEX idx_links_created_at ON links(created_at DESC, id DESC)`,
     ],
   },
+  {
+    name: "0008_links_disabled_at.sql",
+    statements: [
+      `ALTER TABLE links ADD COLUMN disabled_at INTEGER`,
+    ],
+  },
 ];
 
 /** Name of the last migration: the schema this build expects to find applied. */
-export const SCHEMA_VERSION = "0007_links_created_at_index.sql";
+export const SCHEMA_VERSION = "0008_links_disabled_at.sql";

@@ -121,7 +121,7 @@ A link created with no identity is stored as owner `anonymous`, the identity an 
 
 ### Delete only while unclicked, disable after that
 
-**A link with clicks cannot be deleted by anyone, the owner included.** The admin UI offers the owner exactly one action: delete at zero clicks, disable after the first. The server refuses delete after that point on every surface. The count is lifetime and unfiltered: one bot click is enough. Delete then answers `400` with `Cannot delete a link with clicks, disable it instead`. Disabling works instead: every slug stops redirecting, the click history stays, and the owner can enable it again later.
+**A link with clicks cannot be deleted by anyone, the owner included.** The admin UI offers the owner exactly one action: delete at zero clicks, disable after the first. The server refuses delete after that point on every surface. The count is lifetime and unfiltered: one bot click is enough. Delete then answers `400` with `Cannot delete a link with clicks, disable it instead`. Disabling works instead: every slug stops redirecting, the click history stays, and the owner can enable it again later. An expiry the owner set survives the round trip.
 
 **The same rule protects a custom slug.** Once it has a click, removing it answers `400` with `Cannot remove a slug with clicks, disable it instead`. Disabling that slug stops it resolving while the link's other slugs keep working, and its click history stays.
 

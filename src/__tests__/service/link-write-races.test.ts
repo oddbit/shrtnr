@@ -76,7 +76,7 @@ describe("the background title fetch and what the owner does meanwhile", () => {
     await autoLabelLink(racing, id, "https://example.com/page", async () => "Fetched page title");
 
     const link = await getLink(e, id);
-    expect(link.ok && link.data.expires_at).not.toBeNull();
+    expect(link.ok && link.data.disabled_at).not.toBeNull();
     expect(await redirectStatus(slug)).toBe(404);
   });
 });
@@ -94,7 +94,7 @@ describe("an edit and a disable that overlap", () => {
     expect(edited.ok).toBe(true);
     const link = await getLink(e, id);
     expect(link.ok && link.data.label).toBe("Renamed");
-    expect(link.ok && link.data.expires_at).not.toBeNull();
+    expect(link.ok && link.data.disabled_at).not.toBeNull();
     // The redirect reads the cache the two writes left behind.
     expect(await redirectStatus(slug)).toBe(404);
   });

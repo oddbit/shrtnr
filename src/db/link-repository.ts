@@ -103,14 +103,14 @@ function linkFilterSql(query: LinkFilterQuery): LinkFilterSql {
   }
 
   const now = query.now ?? Math.floor(Date.now() / 1000);
-  // A link is off from the second its expires_at names, the rule the
-  // redirect applies. Disable stamps the current second, so the listing must
-  // call the link disabled in that same second.
+  // A link is off while its owner has it disabled, and from the second its
+  // expires_at names: the rules the redirect applies. The admin lists both
+  // kinds under Disabled.
   if (query.status === "active") {
-    conds.push("(l.expires_at IS NULL OR l.expires_at > ?)");
+    conds.push("(l.disabled_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > ?))");
     binds.push(now);
   } else if (query.status === "disabled") {
-    conds.push("(l.expires_at IS NOT NULL AND l.expires_at <= ?)");
+    conds.push("(l.disabled_at IS NOT NULL OR (l.expires_at IS NOT NULL AND l.expires_at <= ?))");
     binds.push(now);
   }
 
@@ -397,18 +397,33 @@ export class LinkRepository {
     return (result.meta.changes ?? 0) > 0;
   }
 
+  /**
+   * Switch a link off. The expiry its owner set stays as it is, so enable
+   * can bring it back. Disabling a disabled link keeps the first second.
+   */
   static async disable(db: D1Database, id: number): Promise<LinkWithSlugs | null> {
     const link = await db.prepare("SELECT id FROM links WHERE id = ?").bind(id).first<{ id: number }>();
     if (!link) return null;
     const now = Math.floor(Date.now() / 1000);
-    await db.prepare("UPDATE links SET expires_at = ? WHERE id = ?").bind(now, id).run();
+    await db.prepare("UPDATE links SET disabled_at = COALESCE(disabled_at, ?) WHERE id = ?").bind(now, id).run();
     return LinkRepository.getById(db, id);
   }
 
+  /**
+   * Switch a link back on. A future expiry stays. An expiry that has passed
+   * is cleared too: the admin offers Enable for an expired link as for a
+   * disabled one, and the link would stay off with it.
+   */
   static async enable(db: D1Database, id: number): Promise<LinkWithSlugs | null> {
     const link = await db.prepare("SELECT id FROM links WHERE id = ?").bind(id).first<{ id: number }>();
     if (!link) return null;
-    await db.prepare("UPDATE links SET expires_at = NULL WHERE id = ?").bind(id).run();
+    const now = Math.floor(Date.now() / 1000);
+    await db
+      .prepare(
+        "UPDATE links SET disabled_at = NULL, expires_at = CASE WHEN expires_at <= ? THEN NULL ELSE expires_at END WHERE id = ?",
+      )
+      .bind(now, id)
+      .run();
     return LinkRepository.getById(db, id);
   }
 

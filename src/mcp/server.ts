@@ -294,7 +294,7 @@ export class ShrtnrMCP extends McpAgent<Env, Record<string, never>, Props> {
       {
         title: "Disable link",
         description:
-          "Stop every slug on a short link from redirecting, without deleting anything. Reversible with enable_link, and the click history is kept. This is the right tool for retiring a link that has clicks, since delete_link refuses those. Only the link owner can disable it.",
+          "Stop every slug on a short link from redirecting, without deleting anything. Reversible with enable_link, and the click history and any expiry are kept. This is the right tool for retiring a link that has clicks, since delete_link refuses those. Only the link owner can disable it.",
         inputSchema: {
           link_id: z.number().int().positive().describe("Numeric ID of the link to disable"),
         },
@@ -312,7 +312,7 @@ export class ShrtnrMCP extends McpAgent<Env, Record<string, never>, Props> {
       {
         title: "Enable link",
         description:
-          "Resume redirecting on a short link that disable_link stopped. Only the link owner can enable it.",
+          "Resume redirecting on a short link that disable_link stopped or whose expiry has passed. A future expiry stays; one that has passed is cleared. Only the link owner can enable it.",
         inputSchema: {
           link_id: z.number().int().positive().describe("Numeric ID of the link to enable"),
         },

@@ -159,7 +159,7 @@ describe("KV write-through on mutations", () => {
 
     const cached = await SlugCache.get(env.SLUG_KV, "abc");
     expect(cached).not.toBeNull();
-    expect(cached!.expires_at).toBeGreaterThan(0);
+    expect(cached!.disabled_at).toBeGreaterThan(0);
   });
 
   it("updates KV when a link is re-enabled", async () => {

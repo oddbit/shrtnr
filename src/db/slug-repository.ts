@@ -24,10 +24,18 @@ export class SlugRepository {
     db: D1Database,
     slug: string,
   ): Promise<{ url: string; disabled_at: number | null; expires_at: number | null } | null> {
-    return db
-      .prepare("SELECT s.disabled_at, l.url, l.expires_at FROM slugs s JOIN links l ON s.link_id = l.id WHERE s.slug = ?")
+    // l.* rather than naming links.disabled_at: the redirect keeps serving
+    // while a later migration has failed (schema-guard), and on the schema
+    // before 0008 that column does not exist. A named column would turn every
+    // redirect into a 500 until the migration succeeds.
+    const row = await db
+      .prepare("SELECT s.disabled_at AS slug_disabled_at, l.* FROM slugs s JOIN links l ON s.link_id = l.id WHERE s.slug = ?")
       .bind(slug)
-      .first<{ url: string; disabled_at: number | null; expires_at: number | null }>();
+      .first<{ slug_disabled_at: number | null; url: string; disabled_at?: number | null; expires_at: number | null }>();
+    if (!row) return null;
+    // The slug's own disable, or its link's: either stops the redirect, and
+    // this is the shape the slug cache stores (slugCacheEntry).
+    return { url: row.url, disabled_at: row.slug_disabled_at ?? row.disabled_at ?? null, expires_at: row.expires_at };
   }
 
   /**

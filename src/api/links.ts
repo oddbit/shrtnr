@@ -214,7 +214,7 @@ const disableLinkRoute = createRoute({
   tags: ["links"],
   summary: "Disable a link",
   description:
-    "Owner only. Stops every slug on the link from redirecting while keeping the link and its click history. This is the correct operation for a link that is already in circulation, and the only one available once the link has recorded a click.",
+    "Owner only. Stops every slug on the link from redirecting while keeping the link and its click history. This is the correct operation for a link that is already in circulation, and the only one available once the link has recorded a click. Sets `disabled_at` and leaves `expires_at` as it is.",
   middleware: [requireScope("create")] as const,
   request: { params: IdParamSchema },
   responses: {
@@ -237,7 +237,7 @@ const enableLinkRoute = createRoute({
   path: "/{id}/enable",
   tags: ["links"],
   summary: "Re-enable a disabled link",
-  description: "Owner only. Clears `expires_at` outright, including an expiry set at create or update, so the link resolves again and no longer expires.",
+  description: "Owner only. Clears `disabled_at`, so the link resolves again. A future `expires_at` stays. One that has passed is cleared too, or the link would stay off.",
   middleware: [requireScope("create")] as const,
   request: { params: IdParamSchema },
   responses: {

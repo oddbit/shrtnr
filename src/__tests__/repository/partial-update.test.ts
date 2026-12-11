@@ -41,7 +41,7 @@ describe("LinkRepository.update: a concurrent change to another field survives",
 
     const after = await linkRow(link.id);
     expect(after.label).toBe("Named");
-    expect(after.expires_at, "the disable must survive the label edit").not.toBeNull();
+    expect(after.disabled_at, "the disable must survive the label edit").not.toBeNull();
   });
 
   it("a label edit does not undo a retarget made in the meantime", async () => {

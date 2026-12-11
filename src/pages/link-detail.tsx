@@ -9,6 +9,7 @@ import { escHtml } from "../escape";
 import { formatAvgPerDay } from "../services/trends";
 import { fmtNumber } from "../i18n/format";
 import { pickPrimarySlug } from "../slugs";
+import { isLinkOff } from "../link-state";
 import { ACCESS_METHOD_OPTIONS, fillMissingOptions } from "../analytics-fill";
 
 const StatBar: FC<{
@@ -74,8 +75,9 @@ type Props = {
 
 export const LinkDetailPage: FC<Props> = ({ link, clickedSlugs, analytics, bundles = [], t, lang, identity, initialRange }) => {
   const now = Math.floor(Date.now() / 1000);
-  // Off from the second expires_at names, as the redirect has it.
-  const isExpired = link.expires_at != null && link.expires_at <= now;
+  // Off while disabled and from the second expires_at names, as the redirect
+  // has it. The page shows one Disabled state and one Enable action for both.
+  const isOff = isLinkOff(link, now);
   const isOwner = identity === link.created_by;
 
   const primarySlug = pickPrimarySlug(link.slugs);
@@ -139,7 +141,7 @@ export const LinkDetailPage: FC<Props> = ({ link, clickedSlugs, analytics, bundl
             {isOwner && (
               <>
                 <div class="detail-menu-divider" />
-                {isExpired ? (
+                {isOff ? (
                   <button class="detail-menu-item" onclick={`showEnableLinkModal(${link.id})`}>
                     <span aria-hidden="true" class="icon">check_circle</span> {t("linkDetail.enable")}
                   </button>
@@ -199,12 +201,12 @@ export const LinkDetailPage: FC<Props> = ({ link, clickedSlugs, analytics, bundl
               <span aria-hidden="true" class="icon">close</span>
             </button>
           </div>
-          {isExpired && (
+          {isOff && (
             <div class="disabled-badge mb-sm">{t("linkDetail.disabled")}</div>
           )}
           <div class="short-url-row">
             <span
-              class={`short-url${isExpired ? " dimmed" : ""}`}
+              class={`short-url${isOff ? " dimmed" : ""}`}
               data-copy-slug={displaySlug}
             >
               <span aria-hidden="true" class="icon">link</span>{displaySlug}
@@ -319,7 +321,7 @@ export const LinkDetailPage: FC<Props> = ({ link, clickedSlugs, analytics, bundl
         <div class="slugs-table">
           {[...link.slugs].sort((a, b) => a.is_custom - b.is_custom).map((s) => {
             const slugDisabled = !!s.disabled_at;
-            const effectivelyDisabled = slugDisabled || isExpired;
+            const effectivelyDisabled = slugDisabled || isOff;
             const isPrimary = s.is_primary === 1;
             const isCustom = s.is_custom === 1;
             const everClicked = clickedSlugs.has(s.slug);

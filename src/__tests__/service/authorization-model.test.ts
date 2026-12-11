@@ -122,7 +122,7 @@ describe("links: delete is owner-only and only while the link has no clicks", ()
     const result = await disableLink(env as never, link.id, OWNER);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.data.expires_at).toBeGreaterThan(0);
+    expect(result.data.disabled_at).toBeGreaterThan(0);
   });
 
   it("a single bot click is enough to block delete", async () => {

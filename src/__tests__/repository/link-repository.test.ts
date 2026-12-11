@@ -184,19 +184,20 @@ describe("LinkRepository.update", () => {
 });
 
 describe("LinkRepository.disable", () => {
-  it("sets expires_at to the current timestamp", async () => {
+  it("sets disabled_at to the current timestamp", async () => {
     const link = await LinkRepository.create(env.DB, { url: "https://example.com", slug: "abc" });
     const before = Math.floor(Date.now() / 1000);
     const disabled = await LinkRepository.disable(env.DB, link.id);
     const after = Math.floor(Date.now() / 1000);
-    expect(disabled!.expires_at).toBeGreaterThanOrEqual(before);
-    expect(disabled!.expires_at).toBeLessThanOrEqual(after);
+    expect(disabled!.disabled_at).toBeGreaterThanOrEqual(before);
+    expect(disabled!.disabled_at).toBeLessThanOrEqual(after);
   });
 
-  it("allows re-enabling by clearing expires_at", async () => {
+  it("allows re-enabling", async () => {
     const link = await LinkRepository.create(env.DB, { url: "https://example.com", slug: "abc" });
     await LinkRepository.disable(env.DB, link.id);
-    const enabled = await LinkRepository.update(env.DB, link.id, { expires_at: null });
+    const enabled = await LinkRepository.enable(env.DB, link.id);
+    expect(enabled!.disabled_at).toBeNull();
     expect(enabled!.expires_at).toBeNull();
   });
 

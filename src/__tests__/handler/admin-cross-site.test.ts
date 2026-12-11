@@ -47,7 +47,7 @@ async function seedLink(): Promise<number> {
 async function isDisabled(id: number): Promise<boolean> {
   const link = await getLink(e, id);
   if (!link.ok) throw new Error(link.error);
-  return link.data.expires_at !== null;
+  return link.data.disabled_at !== null;
 }
 
 beforeAll(applyMigrations);

@@ -95,14 +95,14 @@ sequenceDiagram
     W->>D1: waitUntil(recordClick)
 ```
 
-Disabled, expired or unknown: 404. The click (referrer, country, device, UTM, bot flag, self-referrer flag, fingerprint) is written after the response.
+Disabled (slug or link), expired or unknown: 404. A link's `disabled_at` and `expires_at` are separate columns: disable and enable leave a future expiry as set. The click (referrer, country, device, UTM, bot flag, self-referrer flag, fingerprint) is written after the response.
 
 ## Storage roles
 
 | Store | Holds | Consistency |
 |---|---|---|
 | D1 | links, slugs, clicks, bundles, settings, API key hashes | source of truth |
-| KV `SLUG_KV` | `slug → {url, disabled_at, expires_at}`; `wcache:ver:<identity>`; `schema:version` | eventually consistent; written by every slug-changing service call |
+| KV `SLUG_KV` | `slug → {url, disabled_at, expires_at}`, `disabled_at` from the slug or else its link; `wcache:ver:<identity>`; `schema:version` | eventually consistent; written by every slug-changing service call |
 | Cache API | rendered widget fragments, 30 to 60 s TTL | per colo; key includes identity, language, filters, KV version |
 | Durable Object storage | MCP session state | per session |
 

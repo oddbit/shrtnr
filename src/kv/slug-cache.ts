@@ -7,6 +7,19 @@ export interface SlugCacheEntry {
   expires_at: number | null;
 }
 
+/**
+ * The cache entry for one of a link's slugs. The redirect refuses an entry
+ * whose disabled_at is set, so the entry carries the slug's own disable or,
+ * without one, the link's. A slug enabled on its own must not resolve while
+ * its link is disabled.
+ */
+export function slugCacheEntry(
+  link: { url: string; disabled_at: number | null; expires_at: number | null },
+  slugDisabledAt: number | null,
+): SlugCacheEntry {
+  return { url: link.url, disabled_at: slugDisabledAt ?? link.disabled_at, expires_at: link.expires_at };
+}
+
 // An unusable cache is invisible to the visitor, so it is logged: one JSON
 // line, at most once a minute per isolate. An outage fails the read on every
 // redirect, and a line per visitor would bury the log it is meant to inform.
