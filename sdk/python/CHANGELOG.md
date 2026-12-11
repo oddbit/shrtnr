@@ -2,6 +2,14 @@
 
 All notable changes to the SDK are documented in this file.
 
+## 1.4.0 (2026-12-11)
+
+Links tell disabled apart from expired.
+
+- **`Link.disabled_at`** carries the second the owner disabled the link, or `None` while it is enabled. `expires_at` keeps the expiry the owner set: disable and enable leave a future one alone, and enable clears one that has passed. A link is off while `disabled_at` is set or once `expires_at` has passed. It needs app 0.45.0 or later.
+- **Older deployments still work.** A Worker that predates the field answers without it and records a disable in `expires_at`. Every method that returns a link then reads `disabled_at` as `None`, on the sync and the async client. The field is last and defaulted, so code that builds a `Link` by hand keeps working. The TypeScript and Dart SDKs behave the same in 1.4.0 and 2.4.0.
+- Records the spec hash for app 0.45.0. Dependencies are on their latest releases.
+
 ## 1.3.1 (2026-11-24)
 
 A safety fix on the slug methods. No public surface changes.
