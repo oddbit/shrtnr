@@ -5,8 +5,9 @@ Four workflows run `anthropics/claude-code-action@v1` on issues and pull request
 | Workflow | Trigger | What Claude may do | GitHub identity |
 |---|---|---|---|
 | `claude-triage.yml` | issue opened by an author without write access | read the issue and the code, return a decision | workflow token, read-only |
-| `claude-kick.yml` | `accepted` added, `in-progress` removed, a Claude pull request closed | nothing: no Claude, no secrets, it dispatches the queue | workflow token, `actions: write` |
+| `claude-kick.yml` | `accepted` added, `in-progress` removed from an open issue, a Claude pull request closed | nothing: no Claude, no secrets, it dispatches the queue | workflow token, `actions: write` |
 | `claude-implement.yml` | dispatch from the kick or the previous run; six-hourly schedule | edit files and run the checks; a shell job commits and opens the pull request | workflow token, read-only, for Claude; Claude GitHub App for the shell job |
+| `claude-done.yml` | an issue labeled `in-progress` closed | nothing: no Claude, no secrets, it removes `in-progress` | workflow token, `issues: write` |
 | `claude-review.yml` | every pull request opened, updated, reopened or marked ready | read the diff, post a summary comment and inline comments | workflow token |
 
 **Keep permissions and `--allowedTools` narrow.** No `Bash(*)`, no `Bash(git:*)`, no web tools. Read the action's [security notes](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md) before widening anything.
@@ -36,6 +37,8 @@ Three jobs, so no write token shares a job with code Claude wrote:
 **Changed after acceptance:** an issue whose title or description changed after the label, or in the same second, loses `accepted` and gets a comment. Adding the label again approves the current text.
 
 **No pull request:** the issue keeps `in-progress` and gets a comment. Remove the label to requeue it.
+
+**Issue closed:** `claude-done.yml` removes `in-progress`, so a merged pull request leaves no stale label. While the issue is open the label stays, because it is what keeps the queue from picking the issue again: a pull request closed without merging leaves its issue open and `in-progress`. Remove the label to requeue it, or close the issue. Reopening a closed issue that is still `accepted` puts it back in the queue.
 
 **Usage limit reached:** nothing is posted, the issue loses `in-progress`, and the six-hourly schedule picks it up again.
 
