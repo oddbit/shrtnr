@@ -427,6 +427,21 @@ export class LinkRepository {
     return LinkRepository.getById(db, id);
   }
 
+  /**
+   * What a slug's cache entry needs from its link, read fresh. A slug write
+   * reads this after its own write, so a disable that landed in between is
+   * not overwritten by the state read before it.
+   */
+  static async redirectState(
+    db: D1Database,
+    id: number,
+  ): Promise<{ url: string; disabled_at: number | null; expires_at: number | null } | null> {
+    return db
+      .prepare("SELECT url, disabled_at, expires_at FROM links WHERE id = ?")
+      .bind(id)
+      .first<{ url: string; disabled_at: number | null; expires_at: number | null }>();
+  }
+
   static async exists(db: D1Database, id: number): Promise<boolean> {
     const row = await db.prepare("SELECT 1 FROM links WHERE id = ?").bind(id).first();
     return row !== null;

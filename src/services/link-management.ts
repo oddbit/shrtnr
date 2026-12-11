@@ -396,11 +396,26 @@ export async function addCustomSlugToLink(
     throw e;
   }
 
-  await SlugCache.put(env.SLUG_KV, normalizedSlug, slugCacheEntry(link, null));
+  await cacheSlugFromLink(env, linkId, normalizedSlug, null);
 
   return ok(slug, 201);
 }
 
+
+/**
+ * Cache one slug from its link as it stands after the slug's own write. The
+ * link read before that write can predate a disable that landed meanwhile:
+ * an entry built from it would keep the slug redirecting from the cache. A
+ * link deleted meanwhile took the slug with it, so its entry goes too.
+ */
+async function cacheSlugFromLink(env: Env, linkId: number, slug: string, slugDisabledAt: number | null): Promise<void> {
+  const link = await LinkRepository.redirectState(env.DB, linkId);
+  if (!link) {
+    await SlugCache.delete(env.SLUG_KV, slug);
+    return;
+  }
+  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, slugDisabledAt));
+}
 
 export async function setSlugPrimary(
   env: Env,
@@ -440,7 +455,7 @@ export async function disableSlug(
   const disabled = await SlugRepository.disable(env.DB, slug);
   if (!disabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, disabled.disabled_at));
+  await cacheSlugFromLink(env, linkId, slug, disabled.disabled_at);
 
   return ok(disabled);
 }
@@ -462,7 +477,7 @@ export async function enableSlug(
   const enabled = await SlugRepository.enable(env.DB, slug);
   if (!enabled) return fail(404, "Slug not found");
 
-  await SlugCache.put(env.SLUG_KV, slug, slugCacheEntry(link, null));
+  await cacheSlugFromLink(env, linkId, slug, null);
 
   return ok(enabled);
 }
