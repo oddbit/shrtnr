@@ -113,7 +113,7 @@ Details: [docs/access-control.md](docs/access-control.md).
 
 ## Claude automation
 
-- **Claude workflows triage issues, implement accepted issues and review every pull request.** Issue and pull request text is untrusted input there. Keep each workflow's permissions and `--allowedTools` as narrow as its job; never add `Bash(*)`, `Bash(git:*)` or web tools.
+- **Claude workflows triage issues, implement accepted issues and review pull requests from this repository's branches.** Triage and review are the shared workflows of oddbit/actions; their prompts are in `.github/agent/`. Issue and pull request text is untrusted input there. Keep each workflow's permissions and `--allowedTools` as narrow as its job; never add `Bash(*)`, `Bash(git:*)` or web tools.
 
 Details: [docs/claude-automation.md](docs/claude-automation.md).
 
