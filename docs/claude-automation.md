@@ -1,22 +1,22 @@
 # Claude automation
 
-Four workflows run `anthropics/claude-code-action@v1` on issues and pull requests, authenticated with the `CLAUDE_CODE_OAUTH_TOKEN` repository secret and running on Opus (`--model opus`). Issue and pull request text is untrusted input in all of them.
+Claude runs on issues and pull requests through `anthropics/claude-code-action@v1`, authenticated with the secret `CLAUDE_CODE_OAUTH_TOKEN` and running on Opus. Triage and review are the shared workflows of [oddbit/actions](https://github.com/oddbit/actions), called from `agent-triage.yml` and `agent-review.yml`: this repository holds their triggers and the prompts in `.github/agent/`, and that repository's README says how they work. The implementation queue is this repository's own. Issue and pull request text is untrusted input in all of them.
 
 | Workflow | Trigger | What Claude may do | GitHub identity |
 |---|---|---|---|
-| `claude-triage.yml` | issue opened by an author without write access | read the issue and the code, return a decision | workflow token, read-only |
+| `agent-triage.yml` | every new issue and comment, a daily sweep | read the issue and the code, write a verdict and a comment to files | workflow token, read-only |
 | `claude-kick.yml` | `accepted` added, `in-progress` removed from an open issue, a Claude pull request closed | nothing: no Claude, no secrets, it dispatches the queue | workflow token, `actions: write` |
 | `claude-implement.yml` | dispatch from the kick or the previous run; six-hourly schedule | edit files and run the checks; a shell job commits and opens the pull request | workflow token, read-only, for Claude; Claude GitHub App for the shell job |
 | `claude-done.yml` | an issue labeled `in-progress` closed | nothing: no Claude, no secrets, it removes `in-progress` | workflow token, `issues: write` |
-| `claude-review.yml` | every pull request opened, updated, reopened or marked ready | read the diff, post a summary comment and inline comments | workflow token |
+| `agent-review.yml` | a pull request from this repository's own branches opened ready, marked ready, or labeled `review` | read the diff, write the review to a file | Claude GitHub App |
 
 **Keep permissions and `--allowedTools` narrow.** No `Bash(*)`, no `Bash(git:*)`, no web tools. Read the action's [security notes](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md) before widening anything.
 
 ## Issue triage
 
-A shell step skips issues from maintainers. For everyone else Claude reads the issue with a read-only token and returns `triage-ok`, `needs-info` or `close` (with `duplicate_of` for a duplicate). A separate shell job validates the decision, comments, and labels or closes the issue. Text in an issue can at most pick one of those outcomes and word the comment: it can never add `accepted`.
+Runs for every new issue and comment, whoever wrote it. Claude reads with the workflow's read-only token and writes a verdict and a comment; a shell job applies them: `ready`, `needs-info`, `needs-decision`, `not-an-issue` (explained and closed as not planned) or `duplicate` (closed with a link to the original). It can never add `accepted`. Text in an issue can at most pick one of those verdicts and word the comment. At most 30 runs a day start from issues and comments (the variable `TRIAGE_MAX_PER_DAY`); the daily sweep takes what was left.
 
-Reports that treat a rule of the settled authorization model as a gap close with a link to [access-control.md](access-control.md).
+`.github/agent/triage-prompt.md` says when a report is not an issue. Reports that treat a rule of the settled authorization model as a gap close with a link to [access-control.md](access-control.md). A duplicate is closed with the label `duplicate` and a link to the issue that covers it; the number is checked before anything is closed.
 
 ## Implementation queue
 
@@ -46,15 +46,13 @@ Three jobs, so no write token shares a job with code Claude wrote:
 
 ## Pull request review
 
-`pull_request_target`, so the review of a fork pull request has the secret. The workspace root is the base branch, the head is a read-only copy in `pr-head/` without agent instruction files or symlinks, and nothing from the pull request is built or run. Claude follows the `superpowers:requesting-code-review` skill, checks the findings, then posts one summary comment (updated on later pushes) and inline comments for Critical and Important findings.
-
-**Dependency upgrades get a review too.** The scheduled dependency task opens its pull requests under a maintainer's account, so they trigger the review like any other. When a change is mostly manifests and lockfiles, the prompt adds an upgrade checklist: patch, minor or major per package, lockfiles in step with manifests, call sites of breaking upgrades, the `compatibility_date` cap, and the upstream changelogs a maintainer should read.
+Reviews pull requests from this repository's own branches, when opened ready, marked ready, or labeled `review`. Not on every push, and never a fork's: a maintainer reviews those. Claude writes the review to a file and a shell step posts it. `.github/agent/review-prompt.md` holds what a review checks here, the upgrade checklist for dependency pull requests included. To have a pull request reviewed again, add the label `review`; `no-review` keeps the reviewer off.
 
 ## Before you enable
 
 Triage and review start as soon as the workflows are on `main`. The queue waits for step 5.
 
-1. **Add the secret.** Run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Until then every triage and review run fails at the Claude step.
+1. **The secret.** `CLAUDE_CODE_OAUTH_TOKEN` is an organization secret. A fork sets its own: `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN`. Until then every triage and review run fails at the Claude step.
 2. **Install the [Claude GitHub App](https://github.com/apps/claude)** on the repository with Contents, Issues and Pull requests read and write. The App has no workflow permission, so its pull requests cannot change `.github/workflows/`.
 3. **Require pull requests on `main`.** The main ruleset blocks only deletion and force pushes. The queue job holds an App token with `contents: write` and runs tests Claude wrote from an issue's text. Code in those tests could push to `main`, which publishes SDKs and releases the app. Add "Require a pull request before merging" to the ruleset. Its Organization admin bypass keeps release commits straight to `main` working.
 4. **Protect `pub-v*` tags.** A `pub-v*` tag push publishes the Dart SDK. Add a tag ruleset that restricts creating `pub-v*` to maintainers. The `app-v*`, `npm-v*` and `py-v*` tags trigger nothing, since CI creates them after publishing.
@@ -66,7 +64,7 @@ Recommended: in Settings > Actions > General, set the default workflow permissio
 
 - **The queue runs code derived from issue text.** The controls: a maintainer reads an issue before accepting it, Claude sees only that accepted text, the job that runs Claude's code holds only a read-only token, `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` with bubblewrap (required) keeps the OAuth token out of Claude's commands, and the publish job refuses workflow changes and symlinks. `main` and release tags still need protecting (steps 3 and 4) against any other path to a write token.
 - **The API commit drops the executable bit.** A file Claude makes executable lands as a regular file; the publish job warns about it.
-- **Review cost has no gate.** Anyone who opens or pushes to a pull request starts a review, bounded by 50 turns, 30 minutes and one run per pull request. If that gets abused, put the `review` job behind an environment with a required reviewer.
-- **Triage bursts.** GitHub keeps one pending run per concurrency group, so issues that arrive during one triage run can stay untriaged for a maintainer.
+- **Review cost.** Only people who can push a branch here start a review, once per pull request unless it is labeled `review` again.
+- **Triage bursts.** Triage stops starting from issues and comments after `TRIAGE_MAX_PER_DAY` runs in a day; those issues wait for the daily sweep.
 - **Usage-limit detection** reads the wording Claude Code prints for a limit. If that wording changes, a limit shows up as a failed run with a comment on the issue.
-- **Untested until on `main`.** `issues`, `schedule` and `pull_request_target` workflows run only from the default branch. Unverified: that `yarn e2e` launches Chromium and `wrangler dev` under the bubblewrap PID namespace, and that the publish job's App token exchange (the same request the action makes, read from its source) succeeds from a shell step. The prompt tells Claude to note it in the pull request body if they cannot start; CI runs the suite either way.
+- **Untested until on `main`.** `issues` and `schedule` workflows run only from the default branch. Unverified: that `yarn e2e` launches Chromium and `wrangler dev` under the bubblewrap PID namespace, and that the publish job's App token exchange (the same request the action makes, read from its source) succeeds from a shell step. The prompt tells Claude to note it in the pull request body if they cannot start; CI runs the suite either way.
