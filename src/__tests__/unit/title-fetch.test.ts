@@ -58,6 +58,18 @@ describe("extractTitle", () => {
     expect(extractTitle("<title>Tom &amp; Jerry &#39;s</title>")).toBe("Tom & Jerry 's");
   });
 
+  it("decodes HTML 4 named entities and keeps their case", () => {
+    expect(extractTitle("<title>News &ndash; Example&rsquo;s</title>")).toBe("News – Example’s");
+    expect(extractTitle("<title>Caf&eacute; &Eacute;t&eacute;</title>")).toBe("Café Été");
+    expect(extractTitle("<title>Don&apos;t &nbsp; panic</title>")).toBe("Don't \u00a0 panic");
+  });
+
+  it("leaves unknown named entities as literal text", () => {
+    expect(extractTitle("<title>Tom &amp; Jerry &notanentity; &amp;ndash;</title>")).toBe(
+      "Tom & Jerry &notanentity; &ndash;",
+    );
+  });
+
   it("handles multiline title", () => {
     const html = `<title>
       My Great
