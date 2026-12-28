@@ -26,26 +26,26 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.23.0",
-    "@playwright/test": "1.65.1",
-    "@types/node": "^26.6.11",
-    "@vitest/runner": "^4.1.11",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitest/runner": "^4.1.12",
     "@vitest/snapshot": "^4.1.12",
     "jsqr": "1.4.0",
-    "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.12",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.177.0"
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e",
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^1.4.0",
-    "@hono/zod-openapi": "^1.6.3",
-    "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@hono/zod-openapi": "^1.7.2",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "agents": "^0.24.0",
-    "hono": "^4.13.23",
-    "jose": "^6.2.18",
+    "hono": "^5.0.6",
+    "jose": "^6.3.1",
     "zod": "^4.6.7"
   }
 }
